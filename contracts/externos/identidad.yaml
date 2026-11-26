@@ -1,0 +1,35 @@
+# CONTRATO TEMPORAL — supuestos del Grupo 4 sobre el servicio de identidad (Grupo 6, Base técnica).
+# Solo se consume el JWKS. El token llega en la cookie `sesion` (HttpOnly) o en
+# `Authorization: Bearer <jwt>` (llamadas servicio a servicio).
+#
+# Claims que este servicio lee del JWT (firmado con EdDSA o RS256):
+#   sub      string    identificador del usuario
+#   nombre   string    nombre para mostrar (auditoría)
+#   permisos string[]  p. ej. ["historial:consultar", "reportes:operar"]
+#   exp      number    expiración (obligatorio)
+#
+# Permisos que declara este servicio (ver docs/contratos-temporales.md):
+#   historial:consultar  inventario:consultar  inventario:operar  reportes:operar
+openapi: 3.0.3
+info:
+  title: Identidad (contrato temporal Grupo 4 -> Grupo 6)
+  version: 0.1.0-temporal
+paths:
+  /.well-known/jwks.json:
+    get:
+      operationId: obtenerJWKS
+      summary: Llaves públicas para validar los JWT de sesión
+      responses:
+        "200":
+          description: JWK Set (RFC 7517)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true

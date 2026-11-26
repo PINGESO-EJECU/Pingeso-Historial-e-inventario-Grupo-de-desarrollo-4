@@ -1,0 +1,111 @@
+# CONTRATO TEMPORAL — propuesto por el Grupo 4 para el servicio de Registro de venta (Grupo 9).
+# Describe SOLO lo que el servicio de Historial e inventario necesita consumir.
+# Cuando el Grupo 9 publique su contracts/openapi.yaml, este archivo se reemplaza por una copia
+# del real y se regenera el cliente con `make externos`. Ver docs/contratos-temporales.md.
+openapi: 3.0.3
+info:
+  title: Ventas (contrato temporal Grupo 4 -> Grupo 9)
+  version: 0.1.0-temporal
+servers:
+  - url: http://localhost:5191
+paths:
+  /api/ventas:
+    get:
+      operationId: listarVentas
+      summary: Lista ventas en un intervalo [desde, hasta), ordenadas por fecha ascendente
+      parameters:
+        - name: desde
+          in: query
+          required: true
+          description: Inicio del intervalo, inclusivo (RFC 3339)
+          schema: { type: string, format: date-time }
+        - name: hasta
+          in: query
+          required: true
+          description: Fin del intervalo, exclusivo (RFC 3339)
+          schema: { type: string, format: date-time }
+        - name: pagina
+          in: query
+          schema: { type: integer, format: int32, minimum: 1, default: 1 }
+        - name: tamano
+          in: query
+          schema: { type: integer, format: int32, minimum: 1, maximum: 200, default: 100 }
+      responses:
+        "200":
+          description: Página de ventas
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginaVentas" }
+        default:
+          description: Error
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problema" }
+  /api/ventas/{id}:
+    get:
+      operationId: obtenerVenta
+      summary: Obtiene una venta con su detalle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Venta
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Venta" }
+        default:
+          description: Error (404 si no existe)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problema" }
+components:
+  schemas:
+    PaginaVentas:
+      type: object
+      required: [items, pagina, tamano, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Venta" }
+        pagina: { type: integer, format: int32 }
+        tamano: { type: integer, format: int32 }
+        total: { type: integer, format: int32, description: Total de ventas en el intervalo }
+    Venta:
+      type: object
+      required: [id, fecha, estado, medio_pago, total, vendedor_id, detalle]
+      properties:
+        id: { type: string, format: uuid }
+        fecha: { type: string, format: date-time }
+        estado:
+          type: string
+          enum: [emitida, anulada]
+          description: El Grupo 1 (Boleta y anulación) cambia el estado a anulada vía la API del Grupo 9
+        medio_pago:
+          type: string
+          enum: [efectivo, debito, credito, transferencia]
+        total: { type: integer, format: int64, description: "Monto total en pesos (CLP), IVA incluido" }
+        vendedor_id: { type: string, format: uuid }
+        detalle:
+          type: array
+          items: { $ref: "#/components/schemas/LineaVenta" }
+    LineaVenta:
+      type: object
+      required: [producto_id, sku, nombre, cantidad, precio_unitario, subtotal]
+      properties:
+        producto_id: { type: string, format: uuid }
+        sku: { type: string }
+        nombre: { type: string }
+        cantidad: { type: integer, format: int64 }
+        precio_unitario: { type: integer, format: int64, description: Pesos }
+        subtotal: { type: integer, format: int64, description: Pesos }
+    Problema:
+      type: object
+      description: RFC 9457
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer, format: int32 }
+        detail: { type: string }

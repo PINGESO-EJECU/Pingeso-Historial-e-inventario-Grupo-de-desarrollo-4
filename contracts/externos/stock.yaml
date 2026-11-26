@@ -1,0 +1,63 @@
+# CONTRATO TEMPORAL — propuesto por el Grupo 4 para el servicio de Stock (Grupo 8).
+# Describe SOLO lo que el servicio de Historial e inventario necesita consumir.
+# Cuando el Grupo 8 publique su contracts/openapi.yaml, este archivo se reemplaza por una copia
+# del real y se regenera el cliente con `make externos`. Ver docs/contratos-temporales.md.
+openapi: 3.0.3
+info:
+  title: Stock (contrato temporal Grupo 4 -> Grupo 8)
+  version: 0.1.0-temporal
+servers:
+  - url: http://localhost:5181
+paths:
+  /api/existencias:
+    get:
+      operationId: listarExistencias
+      summary: Existencia actual de cada producto, ordenada por producto_id
+      parameters:
+        - name: pagina
+          in: query
+          schema: { type: integer, format: int32, minimum: 1, default: 1 }
+        - name: tamano
+          in: query
+          schema: { type: integer, format: int32, minimum: 1, maximum: 200, default: 100 }
+      responses:
+        "200":
+          description: Página de existencias
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginaExistencias" }
+        default:
+          description: Error
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problema" }
+components:
+  schemas:
+    PaginaExistencias:
+      type: object
+      required: [items, pagina, tamano, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Existencia" }
+        pagina: { type: integer, format: int32 }
+        tamano: { type: integer, format: int32 }
+        total: { type: integer, format: int32 }
+    Existencia:
+      type: object
+      required: [producto_id, sku, nombre, cantidad, stock_minimo, actualizado_en]
+      properties:
+        producto_id: { type: string, format: uuid }
+        sku: { type: string, description: Copiado desde Productos (Grupo 3) por el servicio de Stock }
+        nombre: { type: string }
+        cantidad: { type: integer, format: int64, description: Unidades disponibles }
+        stock_minimo: { type: integer, format: int64, description: Umbral de alerta de bajo stock }
+        actualizado_en: { type: string, format: date-time }
+    Problema:
+      type: object
+      description: RFC 9457
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer, format: int32 }
+        detail: { type: string }
