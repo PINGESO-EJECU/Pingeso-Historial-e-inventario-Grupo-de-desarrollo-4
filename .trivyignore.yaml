@@ -1,0 +1,8 @@
+# Excepciones de Trivy (DAS §6): solo con CVE, motivo y fecha de revisión, aprobadas por el
+# jefe de proyecto. Trivy vuelve a reportar el CVE cuando pasa `expired_at`.
+# Ejemplo:
+#   vulnerabilities:
+#     - id: CVE-2026-00000
+#       statement: "No alcanzable: el servicio no usa la función afectada. Aprobado por <nombre>."
+#       expired_at: 2026-12-31
+vulnerabilities: []

@@ -1,0 +1,23 @@
+# Hooks locales (DAS §6). Los hooks se pueden saltar: el pipeline repite todo.
+# Instalación: pnpm install && pnpm exec lefthook install   (.npmrc tiene ignore-scripts=true)
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: "*.{js,ts,jsx,tsx,json,css,md,yml,yaml}"
+      run: pnpm exec prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    lint:
+      run: pnpm exec oxlint --deny-warnings --no-error-on-unmatched-pattern
+    go-fmt:
+      glob: "*.go"
+      run: sh scripts/go-fmt.sh
+    secretos:
+      run: gitleaks protect --staged --redact --no-banner
+
+pre-push:
+  parallel: true
+  commands:
+    test-api:
+      run: pnpm test:api
+    # Cuando exista apps/web: agregar `typecheck: pnpm typecheck` y `test: pnpm test`.

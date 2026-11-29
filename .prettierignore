@@ -1,0 +1,9 @@
+# Generado o copiado de otros grupos: no se reformatea (si no, `pnpm codegen && git diff` falla)
+contracts/
+docs/api.html
+apps/api/internal/repository/
+apps/api/internal/externos/*/cliente.gen.go
+# El golden se compara byte a byte en el e2e
+apps/api/e2e/testdata/
+pnpm-lock.yaml
+coverage.out

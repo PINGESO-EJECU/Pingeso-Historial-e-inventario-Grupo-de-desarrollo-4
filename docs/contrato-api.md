@@ -6,12 +6,12 @@
 Esta guía es para los grupos que **consumen** este servicio. La fuente de verdad es el OpenAPI;
 si esta guía y el OpenAPI difieren, manda el OpenAPI (y avísennos).
 
-| Archivo | Para qué |
-|---|---|
-| [`contracts/openapi.yaml`](../contracts/openapi.yaml) | Contrato OpenAPI 3.1, generado desde el código. Es el que se copia |
-| [`contracts/openapi-3.0.yaml`](../contracts/openapi-3.0.yaml) | El mismo contrato en OpenAPI 3.0.3, para `oapi-codegen` (Go) |
-| [`docs/api.html`](api.html) | Referencia navegable: se abre con doble clic, sin levantar el servicio (necesita internet para cargar estilos) |
-| Este documento | Convenciones, autenticación, ejemplos y reglas de compatibilidad |
+| Archivo                                                       | Para qué                                                                                                       |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [`contracts/openapi.yaml`](../contracts/openapi.yaml)         | Contrato OpenAPI 3.1, generado desde el código. Es el que se copia                                             |
+| [`contracts/openapi-3.0.yaml`](../contracts/openapi-3.0.yaml) | El mismo contrato en OpenAPI 3.0.3, para `oapi-codegen` (Go)                                                   |
+| [`docs/api.html`](api.html)                                   | Referencia navegable: se abre con doble clic, sin levantar el servicio (necesita internet para cargar estilos) |
+| Este documento                                                | Convenciones, autenticación, ejemplos y reglas de compatibilidad                                               |
 
 ---
 
@@ -50,7 +50,10 @@ export async function resumenNoviembre(api: ReturnType<typeof crearApiHistorial>
   return data.monto_emitido
 }
 
-export async function crearCorte(api: ReturnType<typeof crearApiHistorial>, clave: string) {
+export async function crearCorte(
+  api: ReturnType<typeof crearApiHistorial>,
+  clave: string,
+) {
   const { data, response } = await api.POST("/api/cortes-inventario", {
     params: { header: { "Idempotency-Key": clave } },
     body: { nota: "Cierre semanal" },
@@ -84,8 +87,8 @@ Si prefieren el servicio real con datos de demostración, sigan el [README](../R
 
 ### 1.4 Configuración en su servicio
 
-| Variable | Valor local | Notas |
-|---|---|---|
+| Variable                   | Valor local             | Notas                               |
+| -------------------------- | ----------------------- | ----------------------------------- |
 | `HISTORIAL_INVENTARIO_URL` | `http://localhost:5141` | Convención `<SERVICIO>_URL` del DAS |
 
 En cada llamada: reenviar el JWT del usuario y el `X-Request-Id`, y usar un timeout explícito
@@ -102,12 +105,12 @@ Todos los endpoints `/api/*` requieren el JWT emitido por el servicio de identid
 
 El token debe traer el claim `permisos` (arreglo de strings). Permisos que declara este servicio:
 
-| Permiso | Habilita |
-|---|---|
-| `historial:consultar` | Historial, resumen y detalle de ventas; filtros guardados de ventas |
-| `inventario:consultar` | Inventario restante, cortes y diferencias; filtros guardados de inventario |
-| `inventario:operar` | Crear cortes de inventario |
-| `reportes:operar` | Generar, listar y descargar reportes. Para **generar**, además se exige `historial:consultar` (reportes de ventas) o `inventario:consultar` (reporte de inventario) |
+| Permiso                | Habilita                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `historial:consultar`  | Historial, resumen y detalle de ventas; filtros guardados de ventas                                                                                                 |
+| `inventario:consultar` | Inventario restante, cortes y diferencias; filtros guardados de inventario                                                                                          |
+| `inventario:operar`    | Crear cortes de inventario                                                                                                                                          |
+| `reportes:operar`      | Generar, listar y descargar reportes. Para **generar**, además se exige `historial:consultar` (reportes de ventas) o `inventario:consultar` (reporte de inventario) |
 
 Sin token o con un token inválido o expirado: **401**. Con token válido sin el permiso: **403**.
 
@@ -116,9 +119,11 @@ Sin token o con un token inválido o expirado: **401**. Con token válido sin el
 ## 3. Convenciones
 
 ### 3.1 Formato
+
 JSON, nombres en español y `snake_case`. Las respuestas no incluyen campos extra (`$schema`, etc.).
 
 ### 3.2 Fechas
+
 - **Filtros por día** (`desde`, `hasta`): formato `AAAA-MM-DD`, días civiles **en hora de Chile**,
   **ambos inclusive**. Una venta del 1-nov a las 23:30 en Chile pertenece al 1-nov, aunque en UTC
   ya sea el 2-nov.
@@ -127,16 +132,20 @@ JSON, nombres en español y `snake_case`. Las respuestas no incluyen campos extr
   ejemplo `2026-11-01T23:30:00-03:00`.
 
 ### 3.3 Montos
+
 Enteros en **pesos chilenos**, sin decimales. En ventas, el total incluye IVA.
 
 ### 3.4 Identificadores
+
 UUID en texto. Un id con formato inválido responde 422; uno válido que no existe, 404.
 
 ### 3.5 Paginación
+
 Parámetros `pagina` (desde 1, por defecto 1) y `tamano` (1 a 200, por defecto 50). Las respuestas
 paginadas traen `items`, `pagina`, `tamano` y `total` (total de elementos que cumplen el filtro).
 
 ### 3.6 Errores (RFC 9457)
+
 Todo error responde `Content-Type: application/problem+json`:
 
 ```json
@@ -155,39 +164,44 @@ Los errores de validación de tipos indican el parámetro en `location`:
   "title": "Unprocessable Entity",
   "status": 422,
   "detail": "validation failed",
-  "errors": [{ "message": "expected number <= 200", "location": "query.tamano", "value": 500 }]
+  "errors": [
+    { "message": "expected number <= 200", "location": "query.tamano", "value": 500 }
+  ]
 }
 ```
 
-| Código | Significa | Qué hacer |
-|---|---|---|
-| 401 | Sin sesión o token inválido | Volver a iniciar sesión |
-| 403 | El usuario no tiene el permiso | Mostrar "sin acceso"; no reintentar |
-| 404 | El recurso no existe (o es un filtro de otro usuario) | — |
-| 409 | `Idempotency-Key` reutilizada con otra solicitud, o filtro con nombre repetido | Corregir la solicitud |
-| 422 | Parámetro o cuerpo inválido; `detail` y `errors` explican | Corregir la solicitud |
-| 502 | Ventas o Stock respondieron con error | Reintentar más tarde (con la **misma** `Idempotency-Key` si era un POST) |
-| 504 | Ventas o Stock no respondieron a tiempo | Igual que 502 |
-| 500 | Error interno (el detalle queda en nuestros logs con el `X-Request-Id`) | Reportarnos el `X-Request-Id` |
+| Código | Significa                                                                      | Qué hacer                                                                |
+| ------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| 401    | Sin sesión o token inválido                                                    | Volver a iniciar sesión                                                  |
+| 403    | El usuario no tiene el permiso                                                 | Mostrar "sin acceso"; no reintentar                                      |
+| 404    | El recurso no existe (o es un filtro de otro usuario)                          | —                                                                        |
+| 409    | `Idempotency-Key` reutilizada con otra solicitud, o filtro con nombre repetido | Corregir la solicitud                                                    |
+| 422    | Parámetro o cuerpo inválido; `detail` y `errors` explican                      | Corregir la solicitud                                                    |
+| 502    | Ventas o Stock respondieron con error                                          | Reintentar más tarde (con la **misma** `Idempotency-Key` si era un POST) |
+| 504    | Ventas o Stock no respondieron a tiempo                                        | Igual que 502                                                            |
+| 500    | Error interno (el detalle queda en nuestros logs con el `X-Request-Id`)        | Reportarnos el `X-Request-Id`                                            |
 
 ### 3.7 Idempotencia (`Idempotency-Key`)
+
 `POST /api/cortes-inventario` y `POST /api/reportes` aceptan la cabecera `Idempotency-Key`
 (hasta 128 caracteres). Recomendamos un UUID nuevo **por intento lógico**, reutilizado en los
 reintentos:
 
-| Situación | Respuesta |
-|---|---|
-| Primera vez con esa clave | **201**: crea el recurso |
+| Situación                                 | Respuesta                                              |
+| ----------------------------------------- | ------------------------------------------------------ |
+| Primera vez con esa clave                 | **201**: crea el recurso                               |
 | Misma clave y misma solicitud (reintento) | **200**: devuelve el recurso ya creado, sin duplicarlo |
-| Misma clave con otra solicitud | **409** |
+| Misma clave con otra solicitud            | **409**                                                |
 
 La clave es por usuario. Sin la cabecera, cada POST crea un recurso nuevo.
 
 ### 3.8 Trazabilidad
+
 Si envían `X-Request-Id` (letras, números, `.`, `_`, `-`; hasta 128), lo usamos en nuestros logs y
 en las llamadas a Ventas y Stock. Si no, generamos uno. Siempre vuelve en la respuesta.
 
 ### 3.9 CORS
+
 Solo se permite el origen configurado en `FRONTEND_URL`, con credenciales. Lo recomendado es que
 el frontend llame a través de su `spa-server` (mismo origen), como indica el DAS §4.
 
@@ -201,16 +215,17 @@ usarlos y un ejemplo real de cada respuesta.
 ### 4.1 Historial de ventas · `historial:consultar`
 
 #### `GET /api/historial-ventas`
+
 Ventas filtradas, de la más reciente a la más antigua.
 
-| Parámetro | Tipo | Descripción |
-|---|---|---|
-| `desde`, `hasta` | fecha | Ver [§3.2](#32-fechas) |
-| `estado` | `emitida` \| `anulada` | |
-| `medio_pago` | `efectivo` \| `debito` \| `credito` \| `transferencia` | |
-| `producto_id` | uuid | Ventas que incluyen ese producto |
-| `monto_min`, `monto_max` | entero | Total en pesos; 0 = sin límite |
-| `pagina`, `tamano` | entero | Ver [§3.5](#35-paginación) |
+| Parámetro                | Tipo                                                   | Descripción                      |
+| ------------------------ | ------------------------------------------------------ | -------------------------------- |
+| `desde`, `hasta`         | fecha                                                  | Ver [§3.2](#32-fechas)           |
+| `estado`                 | `emitida` \| `anulada`                                 |                                  |
+| `medio_pago`             | `efectivo` \| `debito` \| `credito` \| `transferencia` |                                  |
+| `producto_id`            | uuid                                                   | Ventas que incluyen ese producto |
+| `monto_min`, `monto_max` | entero                                                 | Total en pesos; 0 = sin límite   |
+| `pagina`, `tamano`       | entero                                                 | Ver [§3.5](#35-paginación)       |
 
 Ejemplo de `?desde=2026-11-01&hasta=2026-11-03` (se muestra uno de los 6 items):
 
@@ -228,8 +243,22 @@ Ejemplo de `?desde=2026-11-01&hasta=2026-11-03` (se muestra uno de los 6 items):
       "unidades": 2,
       "vendedor_id": "0000000c-0000-4000-8000-000000000001",
       "detalle": [
-        { "producto_id": "0000000a-0000-4000-8000-000000000002", "sku": "SKU-002", "nombre": "Aceite maravilla 1 L", "cantidad": 1, "precio_unitario": 2890, "subtotal": 2890 },
-        { "producto_id": "0000000a-0000-4000-8000-000000000005", "sku": "SKU-005", "nombre": "Café instantáneo 170 g", "cantidad": 1, "precio_unitario": 5990, "subtotal": 5990 }
+        {
+          "producto_id": "0000000a-0000-4000-8000-000000000002",
+          "sku": "SKU-002",
+          "nombre": "Aceite maravilla 1 L",
+          "cantidad": 1,
+          "precio_unitario": 2890,
+          "subtotal": 2890
+        },
+        {
+          "producto_id": "0000000a-0000-4000-8000-000000000005",
+          "sku": "SKU-005",
+          "nombre": "Café instantáneo 170 g",
+          "cantidad": 1,
+          "precio_unitario": 5990,
+          "subtotal": 5990
+        }
       ]
     }
   ],
@@ -242,6 +271,7 @@ Ejemplo de `?desde=2026-11-01&hasta=2026-11-03` (se muestra uno de los 6 items):
 `rango` informa el rango efectivamente aplicado (útil cuando no se envían fechas).
 
 #### `GET /api/historial-ventas/resumen`
+
 Mismos filtros que el listado, sin paginación. Las **anuladas se informan aparte** y no suman a
 `monto_emitido`, `ticket_promedio` ni `unidades_vendidas`. `por_dia` trae **un elemento por cada
 día del rango**, incluso sin ventas (listo para graficar).
@@ -262,27 +292,46 @@ día del rango**, incluso sin ventas (listo para graficar).
     { "medio_pago": "transferencia", "cantidad": 1, "monto": 8070 }
   ],
   "por_dia": [
-    { "dia": "2026-11-01", "cantidad_emitidas": 2, "monto_emitido": 11860, "cantidad_anuladas": 0, "monto_anulado": 0 },
-    { "dia": "2026-11-02", "cantidad_emitidas": 1, "monto_emitido": 3000, "cantidad_anuladas": 1, "monto_anulado": 14900 },
-    { "dia": "2026-11-03", "cantidad_emitidas": 2, "monto_emitido": 12670, "cantidad_anuladas": 0, "monto_anulado": 0 }
+    {
+      "dia": "2026-11-01",
+      "cantidad_emitidas": 2,
+      "monto_emitido": 11860,
+      "cantidad_anuladas": 0,
+      "monto_anulado": 0
+    },
+    {
+      "dia": "2026-11-02",
+      "cantidad_emitidas": 1,
+      "monto_emitido": 3000,
+      "cantidad_anuladas": 1,
+      "monto_anulado": 14900
+    },
+    {
+      "dia": "2026-11-03",
+      "cantidad_emitidas": 2,
+      "monto_emitido": 12670,
+      "cantidad_anuladas": 0,
+      "monto_anulado": 0
+    }
   ]
 }
 ```
 
 #### `GET /api/historial-ventas/{id}`
+
 Una venta con el mismo formato que los `items` del listado. 404 si no existe.
 
 ### 4.2 Inventario restante · `inventario:consultar`
 
 #### `GET /api/inventarios`
 
-| Parámetro | Tipo | Descripción |
-|---|---|---|
-| `busqueda` | texto | Contenido en SKU o nombre, sin distinguir mayúsculas |
-| `solo_bajo_stock` | booleano | `cantidad <= stock_minimo` (incluye sin stock) |
-| `solo_sin_stock` | booleano | `cantidad <= 0` |
-| `orden` | `nombre` \| `sku` \| `cantidad-asc` \| `cantidad-desc` | Por defecto `nombre` |
-| `pagina`, `tamano` | entero | |
+| Parámetro          | Tipo                                                   | Descripción                                          |
+| ------------------ | ------------------------------------------------------ | ---------------------------------------------------- |
+| `busqueda`         | texto                                                  | Contenido en SKU o nombre, sin distinguir mayúsculas |
+| `solo_bajo_stock`  | booleano                                               | `cantidad <= stock_minimo` (incluye sin stock)       |
+| `solo_sin_stock`   | booleano                                               | `cantidad <= 0`                                      |
+| `orden`            | `nombre` \| `sku` \| `cantidad-asc` \| `cantidad-desc` | Por defecto `nombre`                                 |
+| `pagina`, `tamano` | entero                                                 |                                                      |
 
 `resumen` se calcula sobre **todos** los productos que cumplen el filtro, no solo la página.
 Ejemplo de `?solo_bajo_stock=true` (se muestra uno de los 3 items):
@@ -290,9 +339,23 @@ Ejemplo de `?solo_bajo_stock=true` (se muestra uno de los 3 items):
 ```json
 {
   "items": [
-    { "producto_id": "0000000a-0000-4000-8000-000000000002", "sku": "SKU-002", "nombre": "Aceite maravilla 1 L", "cantidad": 5, "stock_minimo": 10, "bajo_stock": true, "sin_stock": false, "actualizado_en": "2026-11-03T09:00:00-03:00" }
+    {
+      "producto_id": "0000000a-0000-4000-8000-000000000002",
+      "sku": "SKU-002",
+      "nombre": "Aceite maravilla 1 L",
+      "cantidad": 5,
+      "stock_minimo": 10,
+      "bajo_stock": true,
+      "sin_stock": false,
+      "actualizado_en": "2026-11-03T09:00:00-03:00"
+    }
   ],
-  "resumen": { "total_productos": 3, "total_unidades": 17, "productos_sin_stock": 1, "productos_bajo_stock": 3 },
+  "resumen": {
+    "total_productos": 3,
+    "total_unidades": 17,
+    "productos_sin_stock": 1,
+    "productos_bajo_stock": 3
+  },
   "pagina": 1,
   "tamano": 50,
   "total": 3
@@ -304,12 +367,12 @@ Ejemplo de `?solo_bajo_stock=true` (se muestra uno de los 3 items):
 Un corte es una foto del inventario restante guardada por este servicio, para comparar después
 (por ejemplo, cierre de semana o de mes).
 
-| Método y ruta | Permiso | Respuesta |
-|---|---|---|
-| `POST /api/cortes-inventario` | `inventario:operar` | 201/200 con el corte (sin items). Cuerpo opcional `{"nota": "..."}` (hasta 500). Acepta `Idempotency-Key` |
-| `GET /api/cortes-inventario` | `inventario:consultar` | Lista paginada, del más reciente al más antiguo, sin items |
-| `GET /api/cortes-inventario/{id}` | `inventario:consultar` | El corte con `items` |
-| `GET /api/cortes-inventario/{id}/diferencias` | `inventario:consultar` | Comparación con el inventario actual |
+| Método y ruta                                 | Permiso                | Respuesta                                                                                                 |
+| --------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `POST /api/cortes-inventario`                 | `inventario:operar`    | 201/200 con el corte (sin items). Cuerpo opcional `{"nota": "..."}` (hasta 500). Acepta `Idempotency-Key` |
+| `GET /api/cortes-inventario`                  | `inventario:consultar` | Lista paginada, del más reciente al más antiguo, sin items                                                |
+| `GET /api/cortes-inventario/{id}`             | `inventario:consultar` | El corte con `items`                                                                                      |
+| `GET /api/cortes-inventario/{id}/diferencias` | `inventario:consultar` | Comparación con el inventario actual                                                                      |
 
 ```json
 {
@@ -317,7 +380,12 @@ Un corte es una foto del inventario restante guardada por este servicio, para co
   "nota": "Cierre semana 45",
   "creado_por": "usuario-bodeguero",
   "creado_en": "2026-11-04T18:00:00-03:00",
-  "resumen": { "total_productos": 236, "total_unidades": 334, "productos_sin_stock": 1, "productos_bajo_stock": 3 }
+  "resumen": {
+    "total_productos": 236,
+    "total_unidades": 334,
+    "productos_sin_stock": 1,
+    "productos_bajo_stock": 3
+  }
 }
 ```
 
@@ -326,12 +394,55 @@ Un corte es una foto del inventario restante guardada por este servicio, para co
 
 ```json
 {
-  "corte": { "id": "3f1c9a52-7b0e-4c1d-9a8e-2b6f4d1e0a77", "nota": "Cierre semana 45", "creado_por": "usuario-bodeguero", "creado_en": "2026-11-04T18:00:00-03:00", "resumen": { "total_productos": 236, "total_unidades": 334, "productos_sin_stock": 1, "productos_bajo_stock": 3 } },
+  "corte": {
+    "id": "3f1c9a52-7b0e-4c1d-9a8e-2b6f4d1e0a77",
+    "nota": "Cierre semana 45",
+    "creado_por": "usuario-bodeguero",
+    "creado_en": "2026-11-04T18:00:00-03:00",
+    "resumen": {
+      "total_productos": 236,
+      "total_unidades": 334,
+      "productos_sin_stock": 1,
+      "productos_bajo_stock": 3
+    }
+  },
   "items": [
-    { "producto_id": "0000000a-0000-4000-8000-000000000001", "sku": "SKU-001", "nombre": "Arroz grado 1 kg", "cantidad_corte": 50, "cantidad_actual": 45, "diferencia": -5, "estado": "disminucion" },
-    { "producto_id": "0000000a-0000-4000-8000-000000000003", "sku": "SKU-003", "nombre": "Leche entera 1 L", "cantidad_corte": 0, "cantidad_actual": 24, "diferencia": 24, "estado": "aumento" },
-    { "producto_id": "0000000a-0000-4000-8000-000000000006", "sku": "SKU-006", "nombre": "Té negro 100 bolsitas", "cantidad_corte": 30, "cantidad_actual": 0, "diferencia": -30, "estado": "eliminado" },
-    { "producto_id": "0000000a-0000-4000-8000-000000000007", "sku": "SKU-007", "nombre": "Yerba mate 1 kg", "cantidad_corte": 0, "cantidad_actual": 15, "diferencia": 15, "estado": "nuevo" }
+    {
+      "producto_id": "0000000a-0000-4000-8000-000000000001",
+      "sku": "SKU-001",
+      "nombre": "Arroz grado 1 kg",
+      "cantidad_corte": 50,
+      "cantidad_actual": 45,
+      "diferencia": -5,
+      "estado": "disminucion"
+    },
+    {
+      "producto_id": "0000000a-0000-4000-8000-000000000003",
+      "sku": "SKU-003",
+      "nombre": "Leche entera 1 L",
+      "cantidad_corte": 0,
+      "cantidad_actual": 24,
+      "diferencia": 24,
+      "estado": "aumento"
+    },
+    {
+      "producto_id": "0000000a-0000-4000-8000-000000000006",
+      "sku": "SKU-006",
+      "nombre": "Té negro 100 bolsitas",
+      "cantidad_corte": 30,
+      "cantidad_actual": 0,
+      "diferencia": -30,
+      "estado": "eliminado"
+    },
+    {
+      "producto_id": "0000000a-0000-4000-8000-000000000007",
+      "sku": "SKU-007",
+      "nombre": "Yerba mate 1 kg",
+      "cantidad_corte": 0,
+      "cantidad_actual": 15,
+      "diferencia": 15,
+      "estado": "nuevo"
+    }
   ],
   "variacion_unidades": 4
 }
@@ -339,12 +450,12 @@ Un corte es una foto del inventario restante guardada por este servicio, para co
 
 ### 4.4 Reportes · `reportes:operar`
 
-| Método y ruta | Respuesta |
-|---|---|
-| `POST /api/reportes` | 201/200 con los metadatos. Acepta `Idempotency-Key` |
-| `GET /api/reportes?tipo=` | Lista paginada (todos los usuarios) |
-| `GET /api/reportes/{id}` | Metadatos |
-| `GET /api/reportes/{id}/archivo` | El archivo CSV (`url_descarga` ya trae esta ruta) |
+| Método y ruta                    | Respuesta                                           |
+| -------------------------------- | --------------------------------------------------- |
+| `POST /api/reportes`             | 201/200 con los metadatos. Acepta `Idempotency-Key` |
+| `GET /api/reportes?tipo=`        | Lista paginada (todos los usuarios)                 |
+| `GET /api/reportes/{id}`         | Metadatos                                           |
+| `GET /api/reportes/{id}/archivo` | El archivo CSV (`url_descarga` ya trae esta ruta)   |
 
 Cuerpo de `POST /api/reportes`:
 
@@ -358,12 +469,12 @@ Cuerpo de `POST /api/reportes`:
 Para `tipo: "inventario"` se usa `filtros_inventario` (`busqueda`, `solo_bajo_stock`,
 `solo_sin_stock`, `orden`). Los filtros son opcionales.
 
-| `tipo` | Una fila por | Columnas |
-|---|---|---|
-| `historial-ventas` | venta | `venta_id;fecha;hora;estado;medio_pago;unidades;total` |
-| `detalle-ventas` | línea de venta | `venta_id;fecha;hora;estado;medio_pago;producto_id;sku;nombre;cantidad;precio_unitario;subtotal` |
-| `resumen-ventas` | día del rango, más una fila `TOTAL` | `fecha;ventas_emitidas;monto_emitido;ventas_anuladas;monto_anulado` |
-| `inventario` | producto | `producto_id;sku;nombre;cantidad;stock_minimo;bajo_stock;sin_stock` (`si`/`no`) |
+| `tipo`             | Una fila por                        | Columnas                                                                                         |
+| ------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `historial-ventas` | venta                               | `venta_id;fecha;hora;estado;medio_pago;unidades;total`                                           |
+| `detalle-ventas`   | línea de venta                      | `venta_id;fecha;hora;estado;medio_pago;producto_id;sku;nombre;cantidad;precio_unitario;subtotal` |
+| `resumen-ventas`   | día del rango, más una fila `TOTAL` | `fecha;ventas_emitidas;monto_emitido;ventas_anuladas;monto_anulado`                              |
+| `inventario`       | producto                            | `producto_id;sku;nombre;cantidad;stock_minimo;bajo_stock;sin_stock` (`si`/`no`)                  |
 
 Formato del archivo: separador `;`, UTF-8 con BOM y fin de línea CRLF (Excel en español lo abre
 directo), fechas y horas en hora de Chile, ventas en orden cronológico. Los textos que empiezan
@@ -395,11 +506,11 @@ reporte se pueda reproducir.
 
 Cada usuario guarda y ve **solo sus propios** filtros.
 
-| Método y ruta | Respuesta |
-|---|---|
-| `POST /api/filtros-guardados` | 201 con el filtro. Crear uno `ventas` exige `historial:consultar`; uno `inventario`, `inventario:consultar` |
-| `GET /api/filtros-guardados?tipo=` | `{"items": [...]}` del usuario actual |
-| `DELETE /api/filtros-guardados/{id}` | 204. Un filtro de otro usuario responde 404 |
+| Método y ruta                        | Respuesta                                                                                                   |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `POST /api/filtros-guardados`        | 201 con el filtro. Crear uno `ventas` exige `historial:consultar`; uno `inventario`, `inventario:consultar` |
+| `GET /api/filtros-guardados?tipo=`   | `{"items": [...]}` del usuario actual                                                                       |
+| `DELETE /api/filtros-guardados/{id}` | 204. Un filtro de otro usuario responde 404                                                                 |
 
 ```json
 { "nombre": "Mis anuladas", "tipo": "ventas", "ventas": { "estado": "anulada" } }
@@ -411,10 +522,10 @@ los mismos que los parámetros de los listados.
 
 ### 4.6 Salud (sin autenticación)
 
-| Ruta | Responde 200 si… |
-|---|---|
-| `GET /healthz` | El proceso está vivo |
-| `GET /readyz` | Además, PostgreSQL responde (si no, 503) |
+| Ruta           | Responde 200 si…                         |
+| -------------- | ---------------------------------------- |
+| `GET /healthz` | El proceso está vivo                     |
+| `GET /readyz`  | Además, PostgreSQL responde (si no, 503) |
 
 ---
 
@@ -432,9 +543,9 @@ los mismos que los parámetros de los listados.
 
 ### Historial de cambios
 
-| Versión | Fecha | Cambios |
-|---|---|---|
-| 0.1.0 | 2026-11-25 | Primera versión: historial, resumen y detalle de ventas; inventario restante; cortes y diferencias; reportes CSV; filtros guardados |
+| Versión | Fecha      | Cambios                                                                                                                             |
+| ------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1.0   | 2026-11-25 | Primera versión: historial, resumen y detalle de ventas; inventario restante; cortes y diferencias; reportes CSV; filtros guardados |
 
 ---
 

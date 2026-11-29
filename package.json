@@ -1,0 +1,23 @@
+{
+  "name": "historial-inventario",
+  "private": true,
+  "description": "Herramientas de calidad del repo (hooks, lint, formato). El código vive en apps/.",
+  "packageManager": "pnpm@10.13.1",
+  "engines": {
+    "node": "22.22.0"
+  },
+  "scripts": {
+    "lint": "oxlint --deny-warnings --no-error-on-unmatched-pattern",
+    "format": "prettier --write . --ignore-unknown",
+    "format:check": "prettier --check . --ignore-unknown",
+    "codegen": "make -C apps/api generate",
+    "verify": "pnpm lint && pnpm format:check && make -C apps/api fmt vet build",
+    "test:api": "make -C apps/api test",
+    "test:e2e:api": "make -C apps/api cover"
+  },
+  "devDependencies": {
+    "lefthook": "2.1.10",
+    "oxlint": "1.75.0",
+    "prettier": "3.9.6"
+  }
+}

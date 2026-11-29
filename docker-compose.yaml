@@ -1,0 +1,70 @@
+# Desarrollo local (DAS §4). Uso: cp .env.example .env && docker compose up -d --build
+# Orden de arranque: postgres -> migrate (termina) -> backend. La API nunca migra al arrancar.
+name: historial-inventario
+
+services:
+  postgres:
+    image: postgres:17.11@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f # digest: scripts/fijar-digests.sh
+    environment:
+      POSTGRES_USER: historial
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: historial
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U historial -d historial"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Sin puertos publicados: solo lo alcanzan los demás contenedores de este Compose.
+
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.migrate
+    environment:
+      DATABASE_URL: postgres://historial:${POSTGRES_PASSWORD}@postgres:5432/historial?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      args:
+        VERSION: ${VERSION:-dev}
+    environment:
+      API_PORT: "8080" # siempre 8080 dentro del contenedor
+      API_ENV: dev
+      DATABASE_URL: postgres://historial:${POSTGRES_PASSWORD}@postgres:5432/historial?sslmode=disable
+      AUTH_JWKS_URL: ${COMPOSE_AUTH_JWKS_URL:-http://mock-externos:5149/.well-known/jwks.json}
+      VENTAS_URL: ${COMPOSE_VENTAS_URL:-http://mock-externos:5149}
+      STOCK_URL: ${COMPOSE_STOCK_URL:-http://mock-externos:5149}
+      FRONTEND_URL: http://localhost:5140
+      TZ: America/Santiago
+    ports:
+      - "127.0.0.1:5141:8080" # solo localhost
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mock-externos:
+        condition: service_started
+        required: false # solo existe con COMPOSE_PROFILES=dev
+    restart: on-failure # la API pide el JWKS al arrancar: si el mock aún no responde, reintenta
+
+  # Perfil dev: mock de Ventas (Grupo 9), Stock (Grupo 8) e Identidad (Grupo 6).
+  # Trae sus propios datos de demostración, por eso no hay un servicio `seed`.
+  mock-externos:
+    profiles: [dev]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.mock
+    ports:
+      - "127.0.0.1:5149:5149" # token de desarrollo: http://localhost:5149/dev/token?perfil=administrador
+
+  # frontend: se agrega cuando exista apps/web (puerto 5140, BACKEND_URL=http://backend:8080).
+
+volumes:
+  postgres-data:
