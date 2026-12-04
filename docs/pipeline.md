@@ -68,6 +68,11 @@ Usar siempre Trivy v0.76.1, nunca `latest`.
   entre 1.26.6 y 1.26.11, y 2 de `golang.org/x/text` v0.37.0 (corregidas en v0.41.0). Se subió el
   `toolchain` de `go.mod`, la imagen `golang` de los tres Dockerfiles y `golang.org/x/text`.
   Requiere la aprobación del jefe de proyecto y actualizar la tabla del DAS §3.
+- **Trivy y govulncheck no reportan lo mismo.** govulncheck solo marca vulnerabilidades en código
+  que el servicio realmente invoca; Trivy marca toda versión vulnerable que aparezca en `go.mod`,
+  aunque sea una dependencia indirecta de las pruebas (Testcontainers). Por eso
+  `golang.org/x/crypto` está en v0.55.0 (CVE-2026-56854 se corrige recién ahí, sobre la v0.54.0
+  del DAS), `klauspost/compress` en v1.18.7 y `moby/go-archive` en v0.3.0.
 - **Cobertura de código nuevo.** En un PR, SonarQube mide solo las líneas que cambian respecto de
   `main`. El gate por defecto de SonarQube Cloud ("Sonar way") exige 80 %, más que el 60 % del
   DAS. Por eso todo subcomando o rama nueva necesita su e2e (por ejemplo, `e2e/salud_test.go`
