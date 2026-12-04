@@ -1,17 +1,25 @@
 # syntax=docker/dockerfile:1.7
 # Contexto de build: la raíz del repo (docker build -f apps/api/Dockerfile.migrate .)
-# goose se instala con `go install ...@v3.24.1` para que use su propio go.mod (DAS §4).
-FROM golang:1.26.11-alpine3.23@sha256:db99415e2625ce0ee03eed09edf7f32ae8c58dc399f28cc602a87fe7238119e4 AS goose
-ENV GOTOOLCHAIN=local CGO_ENABLED=0
+# Migraciones con goose v3.24.1 usado como librería (cmd/migrate), compilado con el go.mod/go.sum
+# del servicio: mismas versiones fijadas y escaneadas que la API, sin los drivers de otras bases
+# que trae el binario de goose. Runtime distroless, igual que la API: sin shell ni paquetes del SO.
+FROM --platform=$BUILDPLATFORM golang:1.26.11-alpine3.23@sha256:db99415e2625ce0ee03eed09edf7f32ae8c58dc399f28cc602a87fe7238119e4 AS build
+ENV GOTOOLCHAIN=local
+WORKDIR /src
+COPY apps/api/go.mod apps/api/go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
+COPY apps/api/ ./
+ARG TARGETOS TARGETARCH
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    GOBIN=/out go install -trimpath -ldflags="-s -w" github.com/pressly/goose/v3/cmd/goose@v3.24.1
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -buildvcs=false -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate
 
-# El digest de alpine se fija en el Hito 0: ejecutar scripts/fijar-digests.sh
-FROM alpine:3.23.7@sha256:ff7f0c727dd796aa36787bfcd9a64bf35a6ce72a73451b3359fde849b6703d63
-RUN adduser -D -H -u 10001 migrate
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:f7f8f729987ad0fdf6b05eeeae94b26e6a0f613bdf46feea7fc40f7bd72953e6
 WORKDIR /app
-COPY --from=goose /out/goose /usr/local/bin/goose
-COPY --chown=migrate:migrate apps/api/db/migrations /app/db/migrations
-USER migrate
-CMD ["/bin/sh", "-c", "exec goose -dir /app/db/migrations postgres \"$DATABASE_URL\" up"]
+COPY --from=build --chown=nonroot:nonroot /out/migrate /app/migrate
+COPY --chown=nonroot:nonroot apps/api/db/migrations /app/db/migrations
+USER nonroot:nonroot
+# Lee DATABASE_URL del entorno. `migrate status` y `migrate down` también están disponibles.
+ENTRYPOINT ["/app/migrate"]
+CMD ["up"]

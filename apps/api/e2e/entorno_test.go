@@ -12,7 +12,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
-	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -31,16 +30,15 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	_ "github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 
 	"historial-inventario/apps/api/internal/mockexternos"
 )
 
 var (
-	binario  string // ruta del binario compilado con -cover
-	adminURL string // URL con permiso para crear bases
+	binario        string // ruta del binario de la API compilado con -cover
+	binarioMigrate string // ruta del comando migrate (imagen migrate) compilado con -cover
+	adminURL       string // URL con permiso para crear bases
 )
 
 func TestMain(m *testing.M) {
@@ -56,15 +54,19 @@ func ejecutarPruebas(m *testing.M) int {
 	defer os.RemoveAll(dir)
 
 	binario = filepath.Join(dir, "historial")
+	binarioMigrate = filepath.Join(dir, "migrate")
 	if runtime.GOOS == "windows" {
 		binario += ".exe"
+		binarioMigrate += ".exe"
 	}
-	build := exec.Command("go", "build", "-cover", "-o", binario, "./cmd/api")
-	build.Dir = ".."
-	build.Stdout, build.Stderr = os.Stdout, os.Stderr
-	if err := build.Run(); err != nil {
-		fmt.Fprintln(os.Stderr, "no se pudo compilar la API:", err)
-		return 1
+	for salida, paquete := range map[string]string{binario: "./cmd/api", binarioMigrate: "./cmd/migrate"} {
+		build := exec.Command("go", "build", "-cover", "-o", salida, paquete)
+		build.Dir = ".."
+		build.Stdout, build.Stderr = os.Stdout, os.Stderr
+		if err := build.Run(); err != nil {
+			fmt.Fprintln(os.Stderr, "no se pudo compilar", paquete+":", err)
+			return 1
+		}
 	}
 
 	adminURL = os.Getenv("TEST_DATABASE_URL")
@@ -232,19 +234,19 @@ func crearBase(t *testing.T) string {
 	u.Path = "/" + nombre
 	dbURL := u.String()
 
-	db, err := sql.Open("pgx", dbURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	prov, err := goose.NewProvider(goose.DialectPostgres, db, os.DirFS("../db/migrations"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := prov.Up(ctx); err != nil {
-		t.Fatalf("migrar: %v", err)
+	// Se migra con el mismo comando que usa la imagen migrate (cmd/migrate).
+	if salida, err := migrar(dbURL, "up"); err != nil {
+		t.Fatalf("migrar: %v\n%s", err, salida)
 	}
 	return dbURL
+}
+
+// migrar ejecuta el comando migrate sobre la base indicada y devuelve su salida.
+func migrar(dbURL string, args ...string) (string, error) {
+	cmd := exec.Command(binarioMigrate, args...)
+	cmd.Env = append(os.Environ(), "DATABASE_URL="+dbURL, "MIGRACIONES_DIR=../db/migrations")
+	salida, err := cmd.CombinedOutput()
+	return string(salida), err
 }
 
 func puertoLibre(t *testing.T) string {

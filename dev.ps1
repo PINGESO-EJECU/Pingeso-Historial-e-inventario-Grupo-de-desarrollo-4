@@ -35,7 +35,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $Raiz = $PSScriptRoot
 $Api = Join-Path $Raiz 'apps\api'
-$Goose = 'github.com/pressly/goose/v3/cmd/goose@v3.24.1'
 $UrlApi = 'http://localhost:5141'
 $UrlMock = 'http://localhost:5149'
 
@@ -153,7 +152,8 @@ function Tarea-Bd {
 function Tarea-Migrar {
     Cargar-Env
     Push-Location $Api
-    try { Ejecutar 'go' @('run', $Goose, '-dir', 'db/migrations', 'postgres', $env:DATABASE_URL, 'up') }
+    $env:MIGRACIONES_DIR = 'db/migrations'
+    try { Ejecutar 'go' @('run', './cmd/migrate', 'up') }
     finally { Pop-Location }
 }
 

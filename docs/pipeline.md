@@ -11,7 +11,7 @@ controles en local antes de abrir el PR.
 | `.github/workflows/ci.yml`         | Jobs `calidad`, `seguridad`, `imagen`, `zonas-horarias` y `publicar`                      |
 | `.github/dependabot.yml`           | PR de actualización de Go, npm, Actions y Docker                                          |
 | `apps/api/Dockerfile`              | Imagen `api` (multi-stage, distroless, usuario no root, HEALTHCHECK)                      |
-| `apps/api/Dockerfile.migrate`      | Imagen `migrate` (goose + migraciones)                                                    |
+| `apps/api/Dockerfile.migrate`      | Imagen `migrate` (`cmd/migrate` + migraciones, distroless)                                |
 | `apps/api/Dockerfile.mock`         | Mock de Ventas, Stock e Identidad. Solo desarrollo, no se publica                         |
 | `docker-compose.yaml`              | postgres → migrate → backend; perfil `dev` agrega el mock                                 |
 | `lefthook.yml`                     | Hooks pre-commit (formato, lint, gofmt, Gitleaks) y pre-push (tests)                      |
@@ -20,7 +20,7 @@ controles en local antes de abrir el PR.
 | `.gitleaksignore`                  | Falsos positivos de Gitleaks, uno por huella (commit:archivo:regla:línea) y con su motivo |
 | `package.json`, `.npmrc`, `.nvmrc` | Herramientas del repo con versión exacta (lefthook, oxlint, prettier)                     |
 | `.env.example`                     | Todas las variables, con valores `replace-with-*`                                         |
-| `scripts/fijar-digests.sh`         | Fija por digest `alpine` y `postgres` (Hito 0)                                            |
+| `scripts/fijar-digests.sh`         | Fija por digest `postgres` (Hito 0)                                                       |
 
 ## Qué hay que configurar fuera del repo
 
@@ -40,7 +40,7 @@ controles en local antes de abrir el PR.
 pnpm install
 pnpm exec lefthook install        # .npmrc tiene ignore-scripts=true: sin esto no hay hooks
 cp .env.example .env              # y reemplazar replace-with-*
-sh scripts/fijar-digests.sh       # una sola vez, con Docker: fija alpine y postgres por digest
+sh scripts/fijar-digests.sh       # una sola vez, con Docker: fija postgres por digest
 docker compose up -d --build      # API en http://localhost:5141, mock en :5149
 ```
 
@@ -68,6 +68,14 @@ Usar siempre Trivy v0.76.1, nunca `latest`.
   entre 1.26.6 y 1.26.11, y 2 de `golang.org/x/text` v0.37.0 (corregidas en v0.41.0). Se subió el
   `toolchain` de `go.mod`, la imagen `golang` de los tres Dockerfiles y `golang.org/x/text`.
   Requiere la aprobación del jefe de proyecto y actualizar la tabla del DAS §3.
+- **Imagen `migrate` sin `go install` ni alpine.** El DAS §4 pide instalar goose con
+  `go install …@v3.24.1` sobre `alpine:3.23.7`. En el primer escaneo de imágenes, Trivy reportó
+  7 HIGH en los paquetes de alpine (busybox, openssl) y 28 HIGH/CRITICAL en el binario de goose,
+  que se compila con las dependencias del `go.mod` de goose (pgx 5.7.1, x/crypto 0.31, gRPC 1.62
+  y drivers de otras bases). SonarQube marcó la misma línea (`docker:S8545`). Ahora
+  `cmd/migrate` usa goose v3.24.1 como librería, se compila con el `go.sum` del servicio y la
+  imagen es distroless, igual que la API. Los e2e migran cada base con ese mismo binario.
+  Requiere la aprobación del jefe de proyecto (cambia el texto del DAS §4).
 - **Trivy y govulncheck no reportan lo mismo.** govulncheck solo marca vulnerabilidades en código
   que el servicio realmente invoca; Trivy marca toda versión vulnerable que aparezca en `go.mod`,
   aunque sea una dependencia indirecta de las pruebas (Testcontainers). Por eso

@@ -63,7 +63,7 @@ el `TZ` del servidor. Los errores siguen RFC 9457 (`application/problem+json`).
 
 ```bash
 cp .env.example .env              # reemplazar replace-with-password
-sh scripts/fijar-digests.sh       # una vez: fija alpine y postgres por digest
+sh scripts/fijar-digests.sh       # una vez: fija postgres por digest
 docker compose up -d --build      # postgres -> migrate -> backend (+ mock con COMPOSE_PROFILES=dev)
 ```
 
@@ -153,6 +153,7 @@ Las fallas cubiertas y cómo se verifica cada una están en
 ```
 apps/api/
 ├── cmd/api/                 # main: config, señales, `api openapi`
+├── cmd/migrate/             # aplica las migraciones (imagen migrate): up, status, down
 ├── cmd/mock-externos/       # mock local de Ventas, Stock e Identidad (no se despliega)
 ├── internal/api/            # handlers Huma + structs del contrato + middlewares
 ├── internal/service/        # reglas de negocio (sin HTTP ni SQL)

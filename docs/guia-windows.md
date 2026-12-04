@@ -65,7 +65,7 @@ En `.env`, cambiar `replace-with-password` por `historial` y guardar. Luego:
 ```
 
 La primera vez Go descarga dependencias y puede tardar unos minutos. Debe terminar con
-`successfully migrated database to version: 1`.
+`base de datos en la versión 2`.
 
 ## 5. Levantar los servicios
 
