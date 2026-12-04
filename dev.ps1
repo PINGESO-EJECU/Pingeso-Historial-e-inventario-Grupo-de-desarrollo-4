@@ -35,7 +35,6 @@ param(
 $ErrorActionPreference = 'Stop'
 $Raiz = $PSScriptRoot
 $Api = Join-Path $Raiz 'apps\api'
-$Goose = 'github.com/pressly/goose/v3/cmd/goose@v3.24.1'
 $UrlApi = 'http://localhost:5141'
 $UrlMock = 'http://localhost:5149'
 
@@ -63,7 +62,7 @@ function Asegurar-Go {
             return
         }
     }
-    throw 'No se encontro Go. Instale go1.26.5.windows-amd64.msi desde https://go.dev/dl/ y luego cierre y vuelva a abrir la terminal (o Visual Studio / VS Code completo).'
+    throw 'No se encontro Go. Instale go1.26.11.windows-amd64.msi desde https://go.dev/dl/ y luego cierre y vuelva a abrir la terminal (o Visual Studio / VS Code completo).'
 }
 
 function Ejecutar([string]$exe, [string[]]$argumentos) {
@@ -153,7 +152,8 @@ function Tarea-Bd {
 function Tarea-Migrar {
     Cargar-Env
     Push-Location $Api
-    try { Ejecutar 'go' @('run', $Goose, '-dir', 'db/migrations', 'postgres', $env:DATABASE_URL, 'up') }
+    $env:MIGRACIONES_DIR = 'db/migrations'
+    try { Ejecutar 'go' @('run', './cmd/migrate', 'up') }
     finally { Pop-Location }
 }
 

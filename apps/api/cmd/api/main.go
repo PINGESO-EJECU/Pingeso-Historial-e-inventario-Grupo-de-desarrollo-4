@@ -4,6 +4,7 @@
 //	api openapi [archivo]      escribe el contrato OpenAPI 3.1 (en stdout si no hay archivo)
 //	api openapi-3.0 [archivo]  escribe el contrato degradado a OpenAPI 3.0.3 (para oapi-codegen)
 //	api openapi-html [archivo] escribe una página HTML de referencia con el contrato incluido
+//	api healthcheck            consulta GET /healthz local (para HEALTHCHECK de la imagen, que no tiene shell)
 package main
 
 import (
@@ -38,6 +39,9 @@ const nombreServicio = "historial-inventario"
 var version = "dev"
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(healthcheck())
+	}
 	if len(os.Args) > 1 {
 		if err := exportarContrato(os.Args[1], os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -51,6 +55,27 @@ func main() {
 		logger.Error("el servicio terminó con error", "error", err.Error())
 		os.Exit(1)
 	}
+}
+
+// healthcheck consulta /healthz del propio proceso. La imagen de runtime es distroless (sin
+// shell ni curl), así que el HEALTHCHECK de Docker y de Compose invoca este subcomando.
+func healthcheck() int {
+	puerto := os.Getenv("API_PORT")
+	if puerto == "" {
+		puerto = "8080"
+	}
+	cliente := http.Client{Timeout: 3 * time.Second}
+	resp, err := cliente.Get("http://127.0.0.1:" + puerto + "/healthz")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		fmt.Fprintln(os.Stderr, "healthz respondió", resp.StatusCode)
+		return 1
+	}
+	return 0
 }
 
 func exportarContrato(cmd string, args []string) error {

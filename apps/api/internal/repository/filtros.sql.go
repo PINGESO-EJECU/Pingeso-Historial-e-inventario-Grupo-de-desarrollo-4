@@ -11,6 +11,43 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const actualizarFiltro = `-- name: ActualizarFiltro :one
+UPDATE filtros_guardados
+SET nombre         = COALESCE($1::text, nombre),
+    filtros        = COALESCE($2::jsonb, filtros),
+    actualizado_en = now()
+WHERE id = $3 AND usuario_id = $4
+RETURNING id, usuario_id, nombre, tipo, filtros, creado_en, actualizado_en
+`
+
+type ActualizarFiltroParams struct {
+	Nombre    pgtype.Text
+	Filtros   []byte
+	ID        pgtype.UUID
+	UsuarioID string
+}
+
+// Solo cambia los campos que vienen (NULL = sin cambio). El tipo no se puede cambiar.
+func (q *Queries) ActualizarFiltro(ctx context.Context, arg ActualizarFiltroParams) (FiltrosGuardados, error) {
+	row := q.db.QueryRow(ctx, actualizarFiltro,
+		arg.Nombre,
+		arg.Filtros,
+		arg.ID,
+		arg.UsuarioID,
+	)
+	var i FiltrosGuardados
+	err := row.Scan(
+		&i.ID,
+		&i.UsuarioID,
+		&i.Nombre,
+		&i.Tipo,
+		&i.Filtros,
+		&i.CreadoEn,
+		&i.ActualizadoEn,
+	)
+	return i, err
+}
+
 const eliminarFiltro = `-- name: EliminarFiltro :execrows
 DELETE FROM filtros_guardados
 WHERE id = $1 AND usuario_id = $2
@@ -32,7 +69,7 @@ func (q *Queries) EliminarFiltro(ctx context.Context, arg EliminarFiltroParams) 
 const insertarFiltro = `-- name: InsertarFiltro :one
 INSERT INTO filtros_guardados (usuario_id, nombre, tipo, filtros)
 VALUES ($1, $2, $3, $4)
-RETURNING id, usuario_id, nombre, tipo, filtros, creado_en
+RETURNING id, usuario_id, nombre, tipo, filtros, creado_en, actualizado_en
 `
 
 type InsertarFiltroParams struct {
@@ -57,12 +94,13 @@ func (q *Queries) InsertarFiltro(ctx context.Context, arg InsertarFiltroParams) 
 		&i.Tipo,
 		&i.Filtros,
 		&i.CreadoEn,
+		&i.ActualizadoEn,
 	)
 	return i, err
 }
 
 const listarFiltros = `-- name: ListarFiltros :many
-SELECT id, usuario_id, nombre, tipo, filtros, creado_en FROM filtros_guardados
+SELECT id, usuario_id, nombre, tipo, filtros, creado_en, actualizado_en FROM filtros_guardados
 WHERE usuario_id = $1
   AND ($2::text IS NULL OR tipo = $2::text)
 ORDER BY tipo, lower(nombre), id
@@ -89,6 +127,7 @@ func (q *Queries) ListarFiltros(ctx context.Context, arg ListarFiltrosParams) ([
 			&i.Tipo,
 			&i.Filtros,
 			&i.CreadoEn,
+			&i.ActualizadoEn,
 		); err != nil {
 			return nil, err
 		}
@@ -98,4 +137,29 @@ func (q *Queries) ListarFiltros(ctx context.Context, arg ListarFiltrosParams) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const obtenerFiltro = `-- name: ObtenerFiltro :one
+SELECT id, usuario_id, nombre, tipo, filtros, creado_en, actualizado_en FROM filtros_guardados
+WHERE id = $1 AND usuario_id = $2
+`
+
+type ObtenerFiltroParams struct {
+	ID        pgtype.UUID
+	UsuarioID string
+}
+
+func (q *Queries) ObtenerFiltro(ctx context.Context, arg ObtenerFiltroParams) (FiltrosGuardados, error) {
+	row := q.db.QueryRow(ctx, obtenerFiltro, arg.ID, arg.UsuarioID)
+	var i FiltrosGuardados
+	err := row.Scan(
+		&i.ID,
+		&i.UsuarioID,
+		&i.Nombre,
+		&i.Tipo,
+		&i.Filtros,
+		&i.CreadoEn,
+		&i.ActualizadoEn,
+	)
+	return i, err
 }

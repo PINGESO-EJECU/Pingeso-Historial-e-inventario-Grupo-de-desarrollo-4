@@ -16,7 +16,7 @@ const Titulo = "Historial e inventario"
 
 // VersionContrato es la versión del contrato (SemVer), independiente de la versión del binario.
 // Subir MINOR al agregar endpoints o campos opcionales; un cambio incompatible exige /api/v2.
-const VersionContrato = "0.1.0"
+const VersionContrato = "0.2.0"
 
 // ValidadorToken valida el JWT de sesión y devuelve el usuario.
 type ValidadorToken interface {

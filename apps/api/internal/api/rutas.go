@@ -93,6 +93,12 @@ func Registrar(api huma.API, h *Handlers) {
 		Summary: "Lista los filtros del usuario actual", Tags: []string{"Filtros guardados"},
 	}, PermisoSesion, h.listarFiltros)
 	registrar(api, huma.Operation{
+		OperationID: "actualizar-filtro-guardado", Method: http.MethodPatch, Path: "/api/filtros-guardados/{id}",
+		Summary: "Cambia el nombre o los filtros de un filtro del usuario actual", Tags: []string{"Filtros guardados"},
+		Description: "Solo se modifican los campos enviados; el tipo no cambia. Enviar ventas requiere " +
+			"historial:consultar; inventario, inventario:consultar. Un filtro de otro usuario responde 404.",
+	}, PermisoSesion, h.actualizarFiltro)
+	registrar(api, huma.Operation{
 		OperationID: "eliminar-filtro-guardado", Method: http.MethodDelete, Path: "/api/filtros-guardados/{id}",
 		Summary: "Elimina un filtro del usuario actual", Tags: []string{"Filtros guardados"},
 		DefaultStatus: http.StatusNoContent,
@@ -108,7 +114,7 @@ func registrar[I, O any](api huma.API, op huma.Operation, permiso string, h func
 	if strings.Contains(op.Path, "{id}") {
 		op.Errors = append(op.Errors, http.StatusNotFound)
 	}
-	if op.Method == http.MethodPost {
+	if op.Method == http.MethodPost || op.Method == http.MethodPatch {
 		op.Errors = append(op.Errors, http.StatusConflict)
 	}
 	// Operaciones que dependen de Ventas o Stock: 502 si fallan, 504 si no responden a tiempo.

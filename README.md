@@ -8,12 +8,15 @@ JWKS de **identidad (Grupo 6)**. Mientras esos servicios no existan se usan cont
 temporales (`contracts/externos/`) y un mock local. Ver
 [docs/contratos-temporales.md](docs/contratos-temporales.md).
 
-> Alcance actual: backend funcional ejecutable en local. CI/CD, Dockerfiles, Compose,
-> SonarQube, Trivy y el frontend (microcomponentes) quedan para una etapa siguiente.
+> Alcance actual: backend funcional, contenedores y pipeline de calidad y seguridad (ver
+> [docs/pipeline.md](docs/pipeline.md)). El frontend (microcomponentes) queda para una etapa
+> siguiente.
+>
+> Avance, pendientes y bloqueantes: [docs/linea-de-tiempo.md](docs/linea-de-tiempo.md).
 
 ## Stack (versiones del DAS)
 
-Go 1.26.5 · Huma v2.34.1 · pgx v5.10.0 · sqlc v1.29.0 · goose v3.24.1 · golang-jwt v5.3.1 ·
+Go 1.26.11 · Huma v2.34.1 · pgx v5.10.0 · sqlc v1.29.0 · goose v3.24.1 · golang-jwt v5.3.1 ·
 keyfunc v3.9.1 · oapi-codegen v2.8.2 · testcontainers-go v0.43.0 · PostgreSQL 17.
 
 ## Qué datos son nuestros
@@ -21,12 +24,12 @@ keyfunc v3.9.1 · oapi-codegen v2.8.2 · testcontainers-go v0.43.0 · PostgreSQL
 Cada dato tiene un solo dueño (DAS §2). Las **ventas** y las **existencias** se piden por API y
 nunca se copian a nuestra base. Nuestra base guarda solo lo que crea este servicio:
 
-| Tabla | Contenido |
-|---|---|
+| Tabla                                          | Contenido                                                            |
+| ---------------------------------------------- | -------------------------------------------------------------------- |
 | `cortes_inventario`, `cortes_inventario_items` | Fotos del inventario restante en un instante (para comparar después) |
-| `reportes` | Reportes CSV generados, con sus filtros efectivos |
-| `filtros_guardados` | Filtros con nombre de cada usuario |
-| `auditoria` | Quién, qué y cuándo de cada operación que cambia datos |
+| `reportes`                                     | Reportes CSV generados, con sus filtros efectivos                    |
+| `filtros_guardados`                            | Filtros con nombre de cada usuario                                   |
+| `auditoria`                                    | Quién, qué y cuándo de cada operación que cambia datos               |
 
 ## Endpoints
 
@@ -34,33 +37,44 @@ nunca se copian a nuestra base. Nuestra base guarda solo lo que crea este servic
 el cliente, autenticación, convenciones, ejemplos y reglas de compatibilidad. La referencia
 navegable está en [docs/api.html](docs/api.html) (se abre sin levantar el servicio).
 
-Contrato (versión 0.1.0): [`contracts/openapi.yaml`](contracts/openapi.yaml) (3.1) y
+Contrato (versión 0.2.0): [`contracts/openapi.yaml`](contracts/openapi.yaml) (3.1) y
 `openapi-3.0.yaml`. Con el servicio corriendo en `API_ENV=dev`, también en
 `http://localhost:5141/api/docs`.
 
-| Método y ruta | Permiso | Descripción |
-|---|---|---|
-| `GET /api/historial-ventas` | `historial:consultar` | Historial filtrado y paginado (`desde`, `hasta`, `estado`, `medio_pago`, `producto_id`, `monto_min`, `monto_max`) |
-| `GET /api/historial-ventas/resumen` | `historial:consultar` | Totales por día y por medio de pago; las anuladas se informan aparte |
-| `GET /api/historial-ventas/{id}` | `historial:consultar` | Detalle de una venta |
-| `GET /api/inventarios` | `inventario:consultar` | Inventario restante (`busqueda`, `solo_bajo_stock`, `solo_sin_stock`, `orden`) con resumen |
-| `POST /api/cortes-inventario` | `inventario:operar` | Guarda un corte. Acepta `Idempotency-Key` |
-| `GET /api/cortes-inventario[/{id}]` | `inventario:consultar` | Lista cortes / corte con sus items |
-| `GET /api/cortes-inventario/{id}/diferencias` | `inventario:consultar` | Compara el corte con el inventario actual |
-| `POST /api/reportes` | `reportes:operar` + permiso del tipo de dato | Genera un CSV (`historial-ventas`, `detalle-ventas`, `resumen-ventas`, `inventario`). Acepta `Idempotency-Key` |
-| `GET /api/reportes[/{id}]` | `reportes:operar` | Lista / metadatos |
-| `GET /api/reportes/{id}/archivo` | `reportes:operar` | Descarga el CSV (`;`, UTF-8 con BOM) |
-| `POST/GET /api/filtros-guardados`, `DELETE /api/filtros-guardados/{id}` | sesión | Filtros del usuario actual |
-| `GET /healthz`, `GET /readyz` | — | Vivo / listo (con PostgreSQL) |
+| Método y ruta                                                                 | Permiso                                      | Descripción                                                                                                       |
+| ----------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `GET /api/historial-ventas`                                                   | `historial:consultar`                        | Historial filtrado y paginado (`desde`, `hasta`, `estado`, `medio_pago`, `producto_id`, `monto_min`, `monto_max`) |
+| `GET /api/historial-ventas/resumen`                                           | `historial:consultar`                        | Totales por día y por medio de pago; las anuladas se informan aparte                                              |
+| `GET /api/historial-ventas/{id}`                                              | `historial:consultar`                        | Detalle de una venta                                                                                              |
+| `GET /api/inventarios`                                                        | `inventario:consultar`                       | Inventario restante (`busqueda`, `solo_bajo_stock`, `solo_sin_stock`, `orden`) con resumen                        |
+| `POST /api/cortes-inventario`                                                 | `inventario:operar`                          | Guarda un corte. Acepta `Idempotency-Key`                                                                         |
+| `GET /api/cortes-inventario[/{id}]`                                           | `inventario:consultar`                       | Lista cortes / corte con sus items                                                                                |
+| `GET /api/cortes-inventario/{id}/diferencias`                                 | `inventario:consultar`                       | Compara el corte con el inventario actual                                                                         |
+| `POST /api/reportes`                                                          | `reportes:operar` + permiso del tipo de dato | Genera un CSV (`historial-ventas`, `detalle-ventas`, `resumen-ventas`, `inventario`). Acepta `Idempotency-Key`    |
+| `GET /api/reportes[/{id}]`                                                    | `reportes:operar`                            | Lista / metadatos                                                                                                 |
+| `GET /api/reportes/{id}/archivo`                                              | `reportes:operar`                            | Descarga el CSV (`;`, UTF-8 con BOM)                                                                              |
+| `POST/GET /api/filtros-guardados`, `PATCH/DELETE /api/filtros-guardados/{id}` | sesión                                       | Filtros del usuario actual                                                                                        |
+| `GET /healthz`, `GET /readyz`                                                 | —                                            | Vivo / listo (con PostgreSQL)                                                                                     |
 
 Las fechas de los filtros son días civiles en hora de Chile (`America/Santiago`), sin importar
 el `TZ` del servidor. Los errores siguen RFC 9457 (`application/problem+json`).
+
+## Ejecutar con Docker Compose
+
+```bash
+cp .env.example .env              # reemplazar replace-with-password
+sh scripts/fijar-digests.sh       # una vez: fija postgres por digest
+docker compose up -d --build      # postgres -> migrate -> backend (+ mock con COMPOSE_PROFILES=dev)
+```
+
+API en `http://localhost:5141` (docs en `/api/docs`) y mock en `http://localhost:5149`. Con
+`API_ENV=dev` se obtiene un token en `http://localhost:5149/dev/token?perfil=administrador`.
 
 ## Ejecutar en local
 
 > **Windows 10:** seguir [docs/guia-windows.md](docs/guia-windows.md) (usa `dev.ps1` en vez de `make`).
 
-Requisitos: Go (cualquier versión ≥ 1.21: descarga sola la 1.26.5 por el `toolchain` de
+Requisitos: Go (cualquier versión ≥ 1.21: descarga sola la 1.26.11 por el `toolchain` de
 `go.mod`), PostgreSQL 16 o 17 y `make`. sqlc solo se necesita para regenerar queries y requiere
 un compilador C (gcc).
 
@@ -116,29 +130,30 @@ TEST_DATABASE_URL="postgres://postgres:postgres@localhost:5432/postgres?sslmode=
 
 Sin `TEST_DATABASE_URL` se usa Testcontainers (`postgres:17.11`, requiere Docker).
 
-| Comando | Qué hace |
-|---|---|
-| `make test-e2e` | Escenario golden + matriz de acceso por rol + tokens inválidos |
-| `make test-tz` | Lo mismo con `TZ=America/Santiago`, `UTC` y `Pacific/Auckland` |
-| `make cover` | e2e con binario `-cover`; deja `coverage.out` en la raíz para SonarQube |
-| `go test ./e2e/ -run TestHistorialEInventario -update` | Regenera el golden (revisar el diff antes de commitear) |
+| Comando                                                | Qué hace                                                                |
+| ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `make test-e2e`                                        | Escenario golden + matriz de acceso por rol + tokens inválidos          |
+| `make test-tz`                                         | Lo mismo con `TZ=America/Santiago`, `UTC` y `Pacific/Auckland`          |
+| `make cover`                                           | e2e con binario `-cover`; deja `coverage.out` en la raíz para SonarQube |
+| `go test ./e2e/ -run TestHistorialEInventario -update` | Regenera el golden (revisar el diff antes de commitear)                 |
 
 Las fallas cubiertas y cómo se verifica cada una están en
 [docs/modos-de-falla.md](docs/modos-de-falla.md).
 
 ## Código generado
 
-| Comando | Genera | Desde |
-|---|---|---|
-| `make sqlc` | `internal/repository/` (no editar) | `db/queries/*.sql` + migraciones |
-| `make externos` | `internal/externos/*/cliente.gen.go` | `contracts/externos/*.yaml` |
-| `make contrato` (o `.\dev.ps1 contrato`) | `contracts/openapi.yaml`, `openapi-3.0.yaml` y `docs/api.html` | Structs de `internal/api/` |
+| Comando                                  | Genera                                                         | Desde                            |
+| ---------------------------------------- | -------------------------------------------------------------- | -------------------------------- |
+| `make sqlc`                              | `internal/repository/` (no editar)                             | `db/queries/*.sql` + migraciones |
+| `make externos`                          | `internal/externos/*/cliente.gen.go`                           | `contracts/externos/*.yaml`      |
+| `make contrato` (o `.\dev.ps1 contrato`) | `contracts/openapi.yaml`, `openapi-3.0.yaml` y `docs/api.html` | Structs de `internal/api/`       |
 
 ## Estructura
 
 ```
 apps/api/
 ├── cmd/api/                 # main: config, señales, `api openapi`
+├── cmd/migrate/             # aplica las migraciones (imagen migrate): up, status, down
 ├── cmd/mock-externos/       # mock local de Ventas, Stock e Identidad (no se despliega)
 ├── internal/api/            # handlers Huma + structs del contrato + middlewares
 ├── internal/service/        # reglas de negocio (sin HTTP ni SQL)
@@ -152,5 +167,5 @@ apps/api/
 ├── db/queries/              # SQL para sqlc
 └── e2e/                     # e2e + testdata/*.golden.md
 contracts/                   # openapi.yaml propio + externos/ temporales
-docs/                        # modos de falla, contratos temporales
+docs/                        # modos de falla, contratos temporales, línea de tiempo
 ```

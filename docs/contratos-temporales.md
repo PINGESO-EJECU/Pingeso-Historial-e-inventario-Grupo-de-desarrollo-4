@@ -16,53 +16,53 @@ Cuando llegue el contrato real:
 
 ## Grupo 9 — Registro de venta (`contracts/externos/ventas.yaml`)
 
-| Necesitamos | Detalle |
-|---|---|
-| `GET /api/ventas?desde&hasta&pagina&tamano` | Intervalo semiabierto `[desde, hasta)` en RFC 3339, orden por fecha ascendente, `total` de ventas del intervalo, `tamano` hasta 200 |
-| `GET /api/ventas/{id}` | 404 si no existe |
-| Campos de venta | `id`, `fecha`, `estado` (`emitida`/`anulada`), `medio_pago`, `total` (pesos, `int64`), `vendedor_id`, `detalle[]` |
-| Campos de línea | `producto_id`, `sku`, `nombre`, `cantidad`, `precio_unitario`, `subtotal` (copiados al momento de la venta, para que el historial no cambie si después se edita el producto) |
-| Autenticación | Aceptar el JWT del usuario en `Authorization: Bearer` (lo reenviamos) |
+| Necesitamos                                 | Detalle                                                                                                                                                                      |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/ventas?desde&hasta&pagina&tamano` | Intervalo semiabierto `[desde, hasta)` en RFC 3339, orden por fecha ascendente, `total` de ventas del intervalo, `tamano` hasta 200                                          |
+| `GET /api/ventas/{id}`                      | 404 si no existe                                                                                                                                                             |
+| Campos de venta                             | `id`, `fecha`, `estado` (`emitida`/`anulada`), `medio_pago`, `total` (pesos, `int64`), `vendedor_id`, `detalle[]`                                                            |
+| Campos de línea                             | `producto_id`, `sku`, `nombre`, `cantidad`, `precio_unitario`, `subtotal` (copiados al momento de la venta, para que el historial no cambie si después se edita el producto) |
+| Autenticación                               | Aceptar el JWT del usuario en `Authorization: Bearer` (lo reenviamos)                                                                                                        |
 
 **Pregunta abierta:** la anulación es del Grupo 1. ¿El Grupo 1 actualiza el `estado` en Ventas
 vía su API (lo que suponemos), o debemos consultar también al servicio de Boletas?
 
 ## Grupo 8 — Stock (`contracts/externos/stock.yaml`)
 
-| Necesitamos | Detalle |
-|---|---|
+| Necesitamos                          | Detalle                                                                                            |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------- |
 | `GET /api/existencias?pagina&tamano` | Existencia actual de cada producto, orden estable (por `producto_id`), `total`, `tamano` hasta 200 |
-| Campos | `producto_id`, `sku`, `nombre`, `cantidad`, `stock_minimo`, `actualizado_en` |
+| Campos                               | `producto_id`, `sku`, `nombre`, `cantidad`, `stock_minimo`, `actualizado_en`                       |
 
 **Pregunta abierta:** `sku` y `nombre` son datos de Productos (Grupo 3). Nuestro paquete depende
 solo de 2 y 4; si Stock no los expone, habría que agregar la dependencia a Productos.
 
 ## Grupo 6 — Base técnica / identidad (`contracts/externos/identidad.yaml`)
 
-| Necesitamos | Detalle |
-|---|---|
-| JWKS | URL pública (`AUTH_JWKS_URL`) con llaves EdDSA (Ed25519) o RS256 y `kid` |
-| Claims | `sub`, `nombre`, `permisos` (arreglo de strings), `exp` |
-| Cookie | Nombre de la cookie de sesión (suponemos `sesion`; configurable con `AUTH_COOKIE_NAME`) |
-| Roles | Que los roles reales otorguen estos permisos |
+| Necesitamos | Detalle                                                                                 |
+| ----------- | --------------------------------------------------------------------------------------- |
+| JWKS        | URL pública (`AUTH_JWKS_URL`) con llaves EdDSA (Ed25519) o RS256 y `kid`                |
+| Claims      | `sub`, `nombre`, `permisos` (arreglo de strings), `exp`                                 |
+| Cookie      | Nombre de la cookie de sesión (suponemos `sesion`; configurable con `AUTH_COOKIE_NAME`) |
+| Roles       | Que los roles reales otorguen estos permisos                                            |
 
 Permisos que declara este servicio:
 
-| Permiso | Permite |
-|---|---|
-| `historial:consultar` | Historial, resumen y detalle de ventas; filtros guardados de ventas; reportes de ventas (junto con `reportes:operar`) |
+| Permiso                | Permite                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `historial:consultar`  | Historial, resumen y detalle de ventas; filtros guardados de ventas; reportes de ventas (junto con `reportes:operar`)           |
 | `inventario:consultar` | Inventario restante, cortes y diferencias; filtros guardados de inventario; reporte de inventario (junto con `reportes:operar`) |
-| `inventario:operar` | Crear cortes de inventario |
-| `reportes:operar` | Generar, listar y descargar reportes |
+| `inventario:operar`    | Crear cortes de inventario                                                                                                      |
+| `reportes:operar`      | Generar, listar y descargar reportes                                                                                            |
 
 Perfiles supuestos para pruebas (`internal/mockexternos/perfiles.go`):
 
-| Perfil | Permisos |
-|---|---|
-| administrador | todos |
-| contador | `historial:consultar`, `inventario:consultar`, `reportes:operar` |
-| bodeguero | `inventario:consultar`, `inventario:operar` |
-| vendedor | `historial:consultar` |
+| Perfil        | Permisos                                                         |
+| ------------- | ---------------------------------------------------------------- |
+| administrador | todos                                                            |
+| contador      | `historial:consultar`, `inventario:consultar`, `reportes:operar` |
+| bodeguero     | `inventario:consultar`, `inventario:operar`                      |
+| vendedor      | `historial:consultar`                                            |
 
 ## Coordinación con el Grupo 7 (IVA y exportación a Excel)
 

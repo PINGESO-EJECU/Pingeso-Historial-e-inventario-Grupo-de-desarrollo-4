@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"flag"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"time"
@@ -19,6 +20,7 @@ import (
 
 func main() {
 	puerto := flag.String("puerto", "5149", "puerto local del mock")
+	host := flag.String("host", "127.0.0.1", "interfaz donde escucha (0.0.0.0 dentro de un contenedor)")
 	flag.Parse()
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With("servicio", "mock-externos")
 
@@ -46,7 +48,7 @@ func main() {
 		_ = json.NewEncoder(w).Encode(map[string]any{"perfil": perfil, "permisos": permisos, "token": token})
 	})
 
-	srv := &http.Server{Addr: "127.0.0.1:" + *puerto, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	srv := &http.Server{Addr: net.JoinHostPort(*host, *puerto), Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	logger.Info("mock escuchando", "url", "http://localhost:"+*puerto,
 		"token", "GET /dev/token?perfil=administrador")
 	if err := srv.ListenAndServe(); err != nil {

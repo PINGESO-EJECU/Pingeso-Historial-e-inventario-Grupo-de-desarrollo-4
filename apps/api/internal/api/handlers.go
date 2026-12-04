@@ -316,6 +316,32 @@ func (h *Handlers) listarFiltros(ctx context.Context, in *ListarFiltrosEntrada) 
 	return out, nil
 }
 
+type ActualizarFiltroEntrada struct {
+	IDPath
+	Body struct {
+		Nombre     *string               `json:"nombre,omitempty" minLength:"1" maxLength:"80" example:"Anuladas de noviembre"`
+		Ventas     *FiltroVentasJSON     `json:"ventas,omitempty" doc:"Reemplaza los filtros de un filtro de tipo ventas"`
+		Inventario *FiltroInventarioJSON `json:"inventario,omitempty" doc:"Reemplaza los filtros de un filtro de tipo inventario"`
+	}
+}
+
+func (h *Handlers) actualizarFiltro(ctx context.Context, in *ActualizarFiltroEntrada) (*FiltroSalida, error) {
+	u := usuarioDe(ctx)
+	if in.Body.Ventas != nil && !tienePermiso(u, PermisoHistorialConsultar) {
+		return nil, huma.Error403Forbidden("requiere el permiso " + PermisoHistorialConsultar)
+	}
+	if in.Body.Inventario != nil && !tienePermiso(u, PermisoInventarioConsultar) {
+		return nil, huma.Error403Forbidden("requiere el permiso " + PermisoInventarioConsultar)
+	}
+	f, err := h.svc.ActualizarFiltro(ctx, u, in.ID, service.CambiosFiltro{
+		Nombre: in.Body.Nombre, Ventas: in.Body.Ventas.dominio(), Inventario: in.Body.Inventario.dominio(),
+	})
+	if err != nil {
+		return nil, errorHTTP(ctx, err)
+	}
+	return &FiltroSalida{Body: filtroGuardadoJSON(f)}, nil
+}
+
 func (h *Handlers) eliminarFiltro(ctx context.Context, in *IDPath) (*struct{}, error) {
 	if err := h.svc.EliminarFiltro(ctx, usuarioDe(ctx), in.ID); err != nil {
 		return nil, errorHTTP(ctx, err)

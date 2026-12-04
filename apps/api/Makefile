@@ -1,6 +1,5 @@
 # Herramientas con versión fija (DAS §3): nunca @latest.
 SQLC        := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.29.0
-GOOSE       := go run github.com/pressly/goose/v3/cmd/goose@v3.24.1
 OAPI        := go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.8.2
 MIGRACIONES := db/migrations
 CONTRATOS   := ../../contracts
@@ -28,15 +27,15 @@ contrato:
 	go run ./cmd/api openapi-3.0 $(CONTRATOS)/openapi-3.0.yaml
 	go run ./cmd/api openapi-html ../../docs/api.html
 
-## migrate: aplica migraciones pendientes sobre DATABASE_URL
+## migrate: aplica migraciones pendientes sobre DATABASE_URL (mismo comando que la imagen migrate)
 migrate:
-	$(GOOSE) -dir $(MIGRACIONES) postgres "$(DATABASE_URL)" up
+	MIGRACIONES_DIR=$(MIGRACIONES) go run ./cmd/migrate up
 
 migrate-status:
-	$(GOOSE) -dir $(MIGRACIONES) postgres "$(DATABASE_URL)" status
+	MIGRACIONES_DIR=$(MIGRACIONES) go run ./cmd/migrate status
 
 migrate-down:
-	$(GOOSE) -dir $(MIGRACIONES) postgres "$(DATABASE_URL)" down
+	MIGRACIONES_DIR=$(MIGRACIONES) go run ./cmd/migrate down
 
 ## run: levanta la API (requiere .env en la raíz y migraciones aplicadas)
 run:

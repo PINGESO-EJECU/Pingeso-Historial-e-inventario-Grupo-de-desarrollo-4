@@ -1,0 +1,203 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TRIVY_VERSION: v0.76.1
+  GOVULNCHECK_VERSION: v1.9.0
+  OASDIFF_VERSION: v1.35.0
+  DOCKLE_VERSION: v0.4.15
+
+# Checks requeridos en la protección de main: calidad, seguridad, imagen (y zonas-horarias, recomendado).
+jobs:
+  calidad:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@d9184bf108216479bc5a137cc391f4d7b14c870b # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - run: pnpm install --frozen-lockfile
+      - run: cd apps/api && go mod verify
+      # lint (oxlint), formato (prettier), gofmt, go vet y build
+      - run: pnpm verify
+      # sqlc + clientes externos + contrato propio: si algo cambia, faltó regenerar y commitear
+      - run: pnpm codegen && git diff --exit-code
+      - name: contrato compatible con main
+        run: |
+          if ! git cat-file -e origin/main:contracts/openapi.yaml 2>/dev/null; then
+            echo "main todavía no tiene contracts/openapi.yaml: no hay contra qué comparar"
+            exit 0
+          fi
+          git show origin/main:contracts/openapi.yaml > /tmp/base.yaml
+          go run github.com/oasdiff/oasdiff@${OASDIFF_VERSION} \
+            breaking /tmp/base.yaml contracts/openapi.yaml --fail-on ERR
+      # e2e con el binario compilado con -cover: deja la cobertura en apps/api/.cover y coverage.out
+      - run: pnpm test:e2e:api
+      - name: rutas de cobertura relativas a la raíz del repo (lo que lee SonarQube)
+        run: sed -i 's#^historial-inventario/apps/api/#apps/api/#' coverage.out
+      - uses: SonarSource/sonarqube-scan-action@4d1dc0c91ee400dcf8a6dddf2f705ac36542e304 # v8.4.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+      - uses: SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
+        timeout-minutes: 10
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+  # DAS §9: la lógica con fechas se prueba también con TZ=UTC y TZ=Pacific/Auckland.
+  zonas-horarias:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        tz: [America/Santiago, UTC, Pacific/Auckland]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - run: cd apps/api && TZ=${{ matrix.tz }} go test -count=1 ./e2e/...
+
+  seguridad:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      # En repos de una organización, gitleaks-action exige el secret GITLEAKS_LICENSE.
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+          GITLEAKS_VERSION: 8.30.1
+      - run: cd apps/api && go run golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION} ./...
+      - uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0 (hadolint v2.15.1)
+        with: { dockerfile: apps/api/Dockerfile, failure-threshold: error }
+      - uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0 (hadolint v2.15.1)
+        with: { dockerfile: apps/api/Dockerfile.migrate, failure-threshold: error }
+      - uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0 (hadolint v2.15.1)
+        with: { dockerfile: apps/api/Dockerfile.mock, failure-threshold: error }
+      - uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: fs
+          scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
+          exit-code: "1"
+
+  imagen:
+    needs: [calidad, seguridad]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --pull -f apps/api/Dockerfile --build-arg VERSION=${GITHUB_SHA::7} -t api:ci .
+      - run: docker build --pull -f apps/api/Dockerfile.migrate -t migrate:ci .
+      - name: imagen web (cuando exista apps/web)
+        if: ${{ hashFiles('apps/web/Dockerfile') != '' }}
+        run: docker build --pull -f apps/web/Dockerfile -t web:ci .
+      - uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: api:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
+          exit-code: "1"
+      - uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: migrate:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
+          exit-code: "1"
+      - uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        if: ${{ hashFiles('apps/web/Dockerfile') != '' }}
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: web:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
+          exit-code: "1"
+      - run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          goodwithtech/dockle:${DOCKLE_VERSION} --exit-code 1 --exit-level warn api:ci
+
+  # Publicación (DAS §8): solo en main y después de que todo lo anterior pasó. No bloquea el merge.
+  publicar:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [imagen, zonas-horarias]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # firma keyless con Cosign
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: nombres de imagen
+        run: |
+          echo "SHA_CORTO=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "PREFIJO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/historial-inventario" >> "$GITHUB_ENV"
+      - name: construir api y migrate
+        run: |
+          docker build --pull -f apps/api/Dockerfile --build-arg VERSION="$SHA_CORTO" -t "$PREFIJO-api:$SHA_CORTO" .
+          docker build --pull -f apps/api/Dockerfile.migrate -t "$PREFIJO-migrate:$SHA_CORTO" .
+      - uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ env.PREFIJO }}-api:${{ env.SHA_CORTO }}
+          format: cyclonedx
+          output: sbom-api.cdx.json
+      - uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ env.PREFIJO }}-migrate:${{ env.SHA_CORTO }}
+          format: cyclonedx
+          output: sbom-migrate.cdx.json
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3 (cosign v3.1.4)
+      - name: publicar en GHCR y firmar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for img in api migrate; do
+            docker push "$PREFIJO-$img:$SHA_CORTO"
+            digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$PREFIJO-$img:$SHA_CORTO")
+            cosign sign --yes "$digest"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ env.SHA_CORTO }}
+          path: |
+            sbom-api.cdx.json
+            sbom-migrate.cdx.json
+            contracts/openapi.yaml

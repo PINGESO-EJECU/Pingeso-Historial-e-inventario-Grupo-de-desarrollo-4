@@ -5,11 +5,11 @@ proyecto). Funciona con Windows PowerShell 5.1, que viene con Windows 10, y con 
 
 ## 1. Instalar (una sola vez)
 
-| Programa | Dónde | Notas |
-|---|---|---|
-| Go 1.26.5 | https://go.dev/dl/ → `go1.26.5.windows-amd64.msi` | Abrir una PowerShell **nueva** después de instalar y comprobar con `go version` |
-| PostgreSQL 17 | https://www.postgresql.org/download/windows/ (instalador de EDB) | Anotar la clave del usuario `postgres` y dejar el puerto 5432. pgAdmin viene incluido |
-| Docker Desktop (opcional) | https://www.docker.com/products/docker-desktop/ | Solo si se prefiere PostgreSQL en contenedor o correr las e2e con Testcontainers |
+| Programa                  | Dónde                                                            | Notas                                                                                 |
+| ------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Go 1.26.11                | https://go.dev/dl/ → `go1.26.11.windows-amd64.msi`               | Abrir una PowerShell **nueva** después de instalar y comprobar con `go version`       |
+| PostgreSQL 17             | https://www.postgresql.org/download/windows/ (instalador de EDB) | Anotar la clave del usuario `postgres` y dejar el puerto 5432. pgAdmin viene incluido |
+| Docker Desktop (opcional) | https://www.docker.com/products/docker-desktop/                  | Solo si se prefiere PostgreSQL en contenedor o correr las e2e con Testcontainers      |
 
 No hace falta instalar gcc ni sqlc: el código generado ya viene incluido.
 
@@ -42,7 +42,7 @@ No hace falta instalar gcc ni sqlc: el código generado ya viene incluido.
 .\dev.ps1 bd
 ```
 
-Si prefieren pgAdmin: crear un *Login/Group Role* `historial` con clave `historial` y permiso de
+Si prefieren pgAdmin: crear un _Login/Group Role_ `historial` con clave `historial` y permiso de
 login, y una base `historial` cuyo dueño sea `historial`.
 
 **Opción B: Docker.**
@@ -65,7 +65,7 @@ En `.env`, cambiar `replace-with-password` por `historial` y guardar. Luego:
 ```
 
 La primera vez Go descarga dependencias y puede tardar unos minutos. Debe terminar con
-`successfully migrated database to version: 1`.
+`base de datos en la versión 2`.
 
 ## 5. Levantar los servicios
 
@@ -137,16 +137,16 @@ Deben terminar con `ok  historial-inventario/apps/api/e2e`.
 
 ## Problemas comunes
 
-| Síntoma | Solución |
-|---|---|
-| "la ejecución de scripts está deshabilitada en este sistema" | `Set-ExecutionPolicy -Scope Process Bypass` en esa ventana |
-| `go` no se reconoce | Cerrar y abrir PowerShell tras instalar Go |
-| `password authentication failed for user "historial"` | Revisar `DATABASE_URL` en `.env` y que exista el usuario (paso 3) |
-| `connection refused` en el puerto 5432 | PostgreSQL no está corriendo: Servicios de Windows → `postgresql-x64-17` → Iniciar |
-| `bind: Only one usage of each socket address` | El puerto 5141 o 5149 está ocupado: cerrar la otra ventana o ver quién lo usa con `Get-NetTCPConnection -LocalPort 5141` |
-| `.\dev.ps1 probar` dice que el mock o la API no responden | Levantar las ventanas del paso 5 |
-| Tildes raras en la consola | Es solo la consola: `[Console]::OutputEncoding = [Text.Encoding]::UTF8` |
-| La primera ejecución tarda mucho | Go descarga y compila dependencias; el antivirus revisa el ejecutable. Las siguientes son rápidas |
+| Síntoma                                                      | Solución                                                                                                                 |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| "la ejecución de scripts está deshabilitada en este sistema" | `Set-ExecutionPolicy -Scope Process Bypass` en esa ventana                                                               |
+| `go` no se reconoce                                          | Cerrar y abrir PowerShell tras instalar Go                                                                               |
+| `password authentication failed for user "historial"`        | Revisar `DATABASE_URL` en `.env` y que exista el usuario (paso 3)                                                        |
+| `connection refused` en el puerto 5432                       | PostgreSQL no está corriendo: Servicios de Windows → `postgresql-x64-17` → Iniciar                                       |
+| `bind: Only one usage of each socket address`                | El puerto 5141 o 5149 está ocupado: cerrar la otra ventana o ver quién lo usa con `Get-NetTCPConnection -LocalPort 5141` |
+| `.\dev.ps1 probar` dice que el mock o la API no responden    | Levantar las ventanas del paso 5                                                                                         |
+| Tildes raras en la consola                                   | Es solo la consola: `[Console]::OutputEncoding = [Text.Encoding]::UTF8`                                                  |
+| La primera ejecución tarda mucho                             | Go descarga y compila dependencias; el antivirus revisa el ejecutable. Las siguientes son rápidas                        |
 
 ## Diferencias con Linux/macOS
 
