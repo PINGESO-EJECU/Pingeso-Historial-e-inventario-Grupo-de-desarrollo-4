@@ -16,7 +16,7 @@
     "test:e2e:api": "make -C apps/api cover"
   },
   "devDependencies": {
-    "lefthook": "2.1.10",
+    "lefthook": "2.2.4",
     "oxlint": "1.75.0",
     "prettier": "3.9.6"
   }
