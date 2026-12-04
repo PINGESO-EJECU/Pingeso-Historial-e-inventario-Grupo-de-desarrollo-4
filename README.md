@@ -140,6 +140,12 @@ Sin `TEST_DATABASE_URL` se usa Testcontainers (`postgres:17.11`, requiere Docker
 Las fallas cubiertas y cómo se verifica cada una están en
 [docs/modos-de-falla.md](docs/modos-de-falla.md).
 
+## Calidad y seguridad
+
+- **Pipeline:** GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), en cada PR y en cada push a `main`.
+- **Análisis de código y cobertura:** [SonarQube Cloud](https://sonarcloud.io/project/overview?id=proyecto-ingenieria-software-grupo4-2026_pingeso-historial).
+- **Jobs, secretos y comandos locales:** [docs/pipeline.md](docs/pipeline.md).
+
 ## Código generado
 
 | Comando                                  | Genera                                                         | Desde                            |
