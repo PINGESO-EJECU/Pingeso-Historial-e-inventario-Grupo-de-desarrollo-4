@@ -63,7 +63,7 @@ function Asegurar-Go {
             return
         }
     }
-    throw 'No se encontro Go. Instale go1.26.5.windows-amd64.msi desde https://go.dev/dl/ y luego cierre y vuelva a abrir la terminal (o Visual Studio / VS Code completo).'
+    throw 'No se encontro Go. Instale go1.26.11.windows-amd64.msi desde https://go.dev/dl/ y luego cierre y vuelva a abrir la terminal (o Visual Studio / VS Code completo).'
 }
 
 function Ejecutar([string]$exe, [string[]]$argumentos) {

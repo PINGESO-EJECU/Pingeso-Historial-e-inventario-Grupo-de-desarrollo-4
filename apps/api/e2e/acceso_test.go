@@ -52,6 +52,15 @@ func TestMatrizDeAcceso(t *testing.T) {
 			return map[string]any{"nombre": "f-" + p, "tipo": "inventario", "inventario": map[string]string{}}
 		}, []string{adm, con, bod}},
 		{"GET", "/api/filtros-guardados", nil, []string{adm, con, bod, ven, sin}},
+		{"PATCH", "/api/filtros-guardados/" + idInexistente, func(string) any {
+			return map[string]any{"nombre": "x"}
+		}, []string{adm, con, bod, ven, sin}},
+		{"PATCH", "/api/filtros-guardados/" + idInexistente, func(string) any {
+			return map[string]any{"ventas": map[string]string{}}
+		}, []string{adm, con, ven}},
+		{"PATCH", "/api/filtros-guardados/" + idInexistente, func(string) any {
+			return map[string]any{"inventario": map[string]string{}}
+		}, []string{adm, con, bod}},
 		{"DELETE", "/api/filtros-guardados/" + idInexistente, nil, []string{adm, con, bod, ven, sin}},
 	}
 

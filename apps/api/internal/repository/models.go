@@ -43,12 +43,13 @@ type CortesInventarioItems struct {
 }
 
 type FiltrosGuardados struct {
-	ID        pgtype.UUID
-	UsuarioID string
-	Nombre    string
-	Tipo      string
-	Filtros   []byte
-	CreadoEn  time.Time
+	ID            pgtype.UUID
+	UsuarioID     string
+	Nombre        string
+	Tipo          string
+	Filtros       []byte
+	CreadoEn      time.Time
+	ActualizadoEn pgtype.Timestamptz
 }
 
 type Reportes struct {

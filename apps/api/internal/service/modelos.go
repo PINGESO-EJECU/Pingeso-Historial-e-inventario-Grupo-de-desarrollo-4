@@ -113,6 +113,8 @@ type Repositorio interface {
 	CrearFiltro(ctx context.Context, f NuevoFiltro) (FiltroGuardado, error)
 	ListarFiltros(ctx context.Context, usuarioID, tipo string) ([]FiltroGuardado, error)
 	EliminarFiltro(ctx context.Context, usuarioID, id string) error
+	ObtenerFiltro(ctx context.Context, usuarioID, id string) (FiltroGuardado, error)
+	ActualizarFiltro(ctx context.Context, usuarioID, nombreUsuario, id string, c CambiosFiltro) (FiltroGuardado, error)
 }
 
 // Dependencias del servicio.

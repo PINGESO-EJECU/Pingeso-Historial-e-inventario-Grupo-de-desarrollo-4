@@ -71,9 +71,77 @@ func (s *Store) EliminarFiltro(ctx context.Context, usuarioID, id string) error 
 	})
 }
 
+func (s *Store) ObtenerFiltro(ctx context.Context, usuarioID, id string) (service.FiltroGuardado, error) {
+	uid, ok := uuidDesde(id)
+	if !ok {
+		return service.FiltroGuardado{}, service.ErrNoEncontrado("filtro no encontrado")
+	}
+	fila, err := s.q.ObtenerFiltro(ctx, repository.ObtenerFiltroParams{ID: uid, UsuarioID: usuarioID})
+	if sinFilas(err) {
+		return service.FiltroGuardado{}, service.ErrNoEncontrado("filtro no encontrado")
+	}
+	if err != nil {
+		return service.FiltroGuardado{}, fmt.Errorf("obtener filtro: %w", err)
+	}
+	return filtroDesdeFila(fila)
+}
+
+func (s *Store) ActualizarFiltro(ctx context.Context, usuarioID, nombreUsuario, id string,
+	c service.CambiosFiltro) (service.FiltroGuardado, error) {
+	uid, ok := uuidDesde(id)
+	if !ok {
+		return service.FiltroGuardado{}, service.ErrNoEncontrado("filtro no encontrado")
+	}
+	params := repository.ActualizarFiltroParams{ID: uid, UsuarioID: usuarioID}
+	campos := []string{}
+	if c.Nombre != nil {
+		params.Nombre = textoOpcional(*c.Nombre)
+		campos = append(campos, "nombre")
+	}
+	var contenido any
+	switch {
+	case c.Ventas != nil:
+		contenido = c.Ventas
+	case c.Inventario != nil:
+		contenido = c.Inventario
+	}
+	if contenido != nil {
+		b, err := json.Marshal(contenido)
+		if err != nil {
+			return service.FiltroGuardado{}, fmt.Errorf("serializar filtro: %w", err)
+		}
+		params.Filtros = b
+		campos = append(campos, "filtros")
+	}
+	var fila repository.FiltrosGuardados
+	err := s.enTx(ctx, func(q *repository.Queries) error {
+		var err error
+		fila, err = q.ActualizarFiltro(ctx, params)
+		if sinFilas(err) {
+			return service.ErrNoEncontrado("filtro no encontrado")
+		}
+		if esViolacionUnica(err) {
+			return service.ErrConflicto("ya existe un filtro de ese tipo con ese nombre")
+		}
+		if err != nil {
+			return fmt.Errorf("actualizar filtro: %w", err)
+		}
+		return auditar(ctx, q, usuarioID, nombreUsuario, "actualizar", "filtro_guardado", fila.ID,
+			map[string]any{"campos": campos})
+	})
+	if err != nil {
+		return service.FiltroGuardado{}, err
+	}
+	return filtroDesdeFila(fila)
+}
+
 func filtroDesdeFila(f repository.FiltrosGuardados) (service.FiltroGuardado, error) {
 	g := service.FiltroGuardado{
 		ID: uuidTexto(f.ID), UsuarioID: f.UsuarioID, Nombre: f.Nombre, Tipo: f.Tipo, CreadoEn: f.CreadoEn,
+	}
+	if f.ActualizadoEn.Valid {
+		t := f.ActualizadoEn.Time
+		g.ActualizadoEn = &t
 	}
 	var destino any
 	if f.Tipo == service.TipoFiltroInventario {

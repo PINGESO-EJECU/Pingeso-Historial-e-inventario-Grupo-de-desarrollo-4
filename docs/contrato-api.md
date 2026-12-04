@@ -1,6 +1,6 @@
 # Contrato de la API — Historial e inventario (Grupo 4)
 
-**Versión del contrato:** 0.1.0 · **Estado:** implementado y probado; sus propias dependencias
+**Versión del contrato:** 0.2.0 · **Estado:** implementado y probado; sus propias dependencias
 (Ventas, Stock e Identidad) todavía se simulan (ver [§8](#8-limitaciones-actuales)).
 
 Esta guía es para los grupos que **consumen** este servicio. La fuente de verdad es el OpenAPI;
@@ -506,18 +506,19 @@ reporte se pueda reproducir.
 
 Cada usuario guarda y ve **solo sus propios** filtros.
 
-| Método y ruta                        | Respuesta                                                                                                   |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `POST /api/filtros-guardados`        | 201 con el filtro. Crear uno `ventas` exige `historial:consultar`; uno `inventario`, `inventario:consultar` |
-| `GET /api/filtros-guardados?tipo=`   | `{"items": [...]}` del usuario actual                                                                       |
-| `DELETE /api/filtros-guardados/{id}` | 204. Un filtro de otro usuario responde 404                                                                 |
+| Método y ruta                        | Respuesta                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `POST /api/filtros-guardados`        | 201 con el filtro. Crear uno `ventas` exige `historial:consultar`; uno `inventario`, `inventario:consultar`  |
+| `GET /api/filtros-guardados?tipo=`   | `{"items": [...]}` del usuario actual                                                                        |
+| `PATCH /api/filtros-guardados/{id}`  | 200 con el filtro. Cambia `nombre` o los filtros (`ventas` o `inventario`, según su tipo); el tipo no cambia |
+| `DELETE /api/filtros-guardados/{id}` | 204. Un filtro de otro usuario responde 404                                                                  |
 
 ```json
 { "nombre": "Mis anuladas", "tipo": "ventas", "ventas": { "estado": "anulada" } }
 ```
 
 El nombre (1 a 80 caracteres) es único por usuario y tipo **sin distinguir mayúsculas**: crear
-"MIS ANULADAS" después de "Mis anuladas" responde 409. Los campos de `ventas` e `inventario` son
+"MIS ANULADAS" después de "Mis anuladas" responde 409, y lo mismo al renombrar con `PATCH`. Los campos de `ventas` e `inventario` son
 los mismos que los parámetros de los listados.
 
 ### 4.6 Salud (sin autenticación)
@@ -546,6 +547,7 @@ los mismos que los parámetros de los listados.
 | Versión | Fecha      | Cambios                                                                                                                             |
 | ------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | 0.1.0   | 2026-11-25 | Primera versión: historial, resumen y detalle de ventas; inventario restante; cortes y diferencias; reportes CSV; filtros guardados |
+| 0.2.0   | 2026-12-03 | Nuevo `PATCH /api/filtros-guardados/{id}` y campo `actualizado_en` en los filtros guardados (cambio compatible)                     |
 
 ---
 

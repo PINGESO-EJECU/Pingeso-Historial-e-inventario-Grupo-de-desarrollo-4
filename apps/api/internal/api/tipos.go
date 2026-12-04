@@ -328,12 +328,19 @@ type FiltroGuardadoJSON struct {
 	Ventas     *FiltroVentasJSON     `json:"ventas,omitempty"`
 	Inventario *FiltroInventarioJSON `json:"inventario,omitempty"`
 	CreadoEn   time.Time             `json:"creado_en" example:"2026-11-04T18:10:00-03:00"`
+	// Solo viene si el filtro se modificó alguna vez.
+	ActualizadoEn *time.Time `json:"actualizado_en,omitempty" example:"2026-11-05T09:30:00-03:00"`
 }
 
 func filtroGuardadoJSON(f service.FiltroGuardado) FiltroGuardadoJSON {
-	return FiltroGuardadoJSON{
+	j := FiltroGuardadoJSON{
 		ID: f.ID, Nombre: f.Nombre, Tipo: f.Tipo,
 		Ventas: filtroVentasJSON(f.Ventas), Inventario: filtroInventarioJSON(f.Inventario),
 		CreadoEn: f.CreadoEn.In(service.ZonaNegocio),
 	}
+	if f.ActualizadoEn != nil {
+		t := f.ActualizadoEn.In(service.ZonaNegocio)
+		j.ActualizadoEn = &t
+	}
+	return j
 }

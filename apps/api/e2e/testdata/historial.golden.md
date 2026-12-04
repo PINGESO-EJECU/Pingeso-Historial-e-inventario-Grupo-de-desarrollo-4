@@ -132,6 +132,17 @@ producto_id;sku;nombre;cantidad;stock_minimo;bajo_stock;sin_stock
 
 - dos creaciones simultáneas del mismo nombre: 1 creada, 1 en conflicto
 - filtros del contador: 1
+- el dueño lo modifica: 200, nombre "Anuladas en efectivo", medio_pago "efectivo", con actualizado_en: sí
+- en PostgreSQL: nombre "Anuladas en efectivo", actualizado_en registrado: sí
+- renombrarlo con el nombre de otro filtro suyo: 409 "ya existe un filtro de ese tipo con ese nombre"
+- enviar filtros de inventario a un filtro de ventas: 422 "el filtro es de tipo ventas: no acepta el campo inventario"
+- modificar sin enviar campos: 422 "indique al menos uno de: nombre, ventas o inventario"
+- otro usuario intenta modificarlo: 404
+- renombrarlo solo con espacios: 422 "nombre debe tener entre 1 y 80 caracteres"
+- enviar ventas e inventario a la vez: 422 "un filtro tiene un solo tipo: envíe ventas o inventario, no ambos"
+- filtros de ventas inválidos (monto_max < monto_min): 422 "monto_max no puede ser menor que monto_min"
+- modificar un filtro de inventario: 200, orden cantidad-asc, solo_bajo_stock true
+- enviar filtros de ventas a un filtro de inventario: 422 "el filtro es de tipo inventario: no acepta el campo ventas"
 - otro usuario intenta eliminarlo: 404
 - el dueño lo elimina: 204
 - filtro de ventas sin el campo ventas: 422 "un filtro de tipo ventas requiere el campo ventas"
@@ -148,6 +159,7 @@ producto_id;sku;nombre;cantidad;stock_minimo;bajo_stock;sin_stock
 | entidad | acción | usuario | registros |
 |---|---|---|---|
 | corte_inventario | crear | usuario-bodeguero | 1 |
-| filtro_guardado | crear | usuario-contador | 1 |
+| filtro_guardado | actualizar | usuario-contador | 2 |
+| filtro_guardado | crear | usuario-contador | 3 |
 | filtro_guardado | eliminar | usuario-contador | 1 |
 | reporte | generar | usuario-contador | 2 |

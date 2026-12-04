@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Contexto de build: la raíz del repo (docker build -f apps/api/Dockerfile .)
-FROM --platform=$BUILDPLATFORM golang:1.26.5-alpine3.23@sha256:622e56dbc11a8cfe87cafa2331e9a201877271cbff918af53d3be315f3da88cc AS build
+FROM --platform=$BUILDPLATFORM golang:1.26.11-alpine3.23@sha256:db99415e2625ce0ee03eed09edf7f32ae8c58dc399f28cc602a87fe7238119e4 AS build
 ENV GOTOOLCHAIN=local
 WORKDIR /src
 COPY apps/api/go.mod apps/api/go.sum ./

@@ -340,6 +340,65 @@ func TestHistorialEInventario(t *testing.T) {
 	}
 	e.Pedir("contador", "GET", "/api/filtros-guardados", nil).JSON(&fs)
 	r.Linea("- filtros del contador: %d", len(fs.Items))
+	idFiltro := fs.Items[0].ID
+	var modificado struct {
+		Nombre        string            `json:"nombre"`
+		Ventas        map[string]string `json:"ventas"`
+		ActualizadoEn string            `json:"actualizado_en"`
+	}
+	res = e.Pedir("contador", "PATCH", "/api/filtros-guardados/"+idFiltro, map[string]any{
+		"nombre": "  Anuladas en efectivo ", "ventas": map[string]string{"estado": "anulada", "medio_pago": "efectivo"},
+	})
+	res.JSON(&modificado)
+	r.Linea("- el dueño lo modifica: %d, nombre %q, medio_pago %q, con actualizado_en: %s",
+		res.Estado, modificado.Nombre, modificado.Ventas["medio_pago"], siNo(modificado.ActualizadoEn != ""))
+	var nombreEnBase string
+	var actualizadoEnBase bool
+	_ = e.DB.QueryRow(ctx, "SELECT nombre, actualizado_en IS NOT NULL FROM filtros_guardados WHERE id = $1",
+		idFiltro).Scan(&nombreEnBase, &actualizadoEnBase)
+	r.Linea("- en PostgreSQL: nombre %q, actualizado_en registrado: %s", nombreEnBase, siNo(actualizadoEnBase))
+	e.Pedir("contador", "POST", "/api/filtros-guardados", map[string]any{
+		"nombre": "Contado", "tipo": "ventas", "ventas": map[string]string{"medio_pago": "efectivo"},
+	})
+	res = e.Pedir("contador", "PATCH", "/api/filtros-guardados/"+idFiltro, map[string]any{"nombre": "CONTADO"})
+	r.Linea("- renombrarlo con el nombre de otro filtro suyo: %d %q", res.Estado, res.Detalle())
+	res = e.Pedir("contador", "PATCH", "/api/filtros-guardados/"+idFiltro, map[string]any{
+		"inventario": map[string]bool{"solo_sin_stock": true},
+	})
+	r.Linea("- enviar filtros de inventario a un filtro de ventas: %d %q", res.Estado, res.Detalle())
+	res = e.Pedir("contador", "PATCH", "/api/filtros-guardados/"+idFiltro, map[string]any{})
+	r.Linea("- modificar sin enviar campos: %d %q", res.Estado, res.Detalle())
+	r.Linea("- otro usuario intenta modificarlo: %d",
+		e.Pedir("vendedor", "PATCH", "/api/filtros-guardados/"+idFiltro, map[string]any{"nombre": "ajeno"}).Estado)
+	res = e.Pedir("contador", "PATCH", "/api/filtros-guardados/"+idFiltro, map[string]any{"nombre": "   "})
+	r.Linea("- renombrarlo solo con espacios: %d %q", res.Estado, res.Detalle())
+	res = e.Pedir("contador", "PATCH", "/api/filtros-guardados/"+idFiltro, map[string]any{
+		"ventas": map[string]string{}, "inventario": map[string]string{},
+	})
+	r.Linea("- enviar ventas e inventario a la vez: %d %q", res.Estado, res.Detalle())
+	res = e.Pedir("contador", "PATCH", "/api/filtros-guardados/"+idFiltro, map[string]any{
+		"ventas": map[string]int{"monto_min": 5000, "monto_max": 1000},
+	})
+	r.Linea("- filtros de ventas inválidos (monto_max < monto_min): %d %q", res.Estado, res.Detalle())
+	var filtroInv struct {
+		ID string `json:"id"`
+	}
+	e.Pedir("contador", "POST", "/api/filtros-guardados", map[string]any{
+		"nombre": "Sin stock", "tipo": "inventario", "inventario": map[string]bool{"solo_sin_stock": true},
+	}).JSON(&filtroInv)
+	var modInv struct {
+		Inventario map[string]any `json:"inventario"`
+	}
+	res = e.Pedir("contador", "PATCH", "/api/filtros-guardados/"+filtroInv.ID, map[string]any{
+		"inventario": map[string]any{"solo_bajo_stock": true, "orden": "cantidad-asc"},
+	})
+	res.JSON(&modInv)
+	r.Linea("- modificar un filtro de inventario: %d, orden %v, solo_bajo_stock %v",
+		res.Estado, modInv.Inventario["orden"], modInv.Inventario["solo_bajo_stock"])
+	res = e.Pedir("contador", "PATCH", "/api/filtros-guardados/"+filtroInv.ID, map[string]any{
+		"ventas": map[string]string{"estado": "anulada"},
+	})
+	r.Linea("- enviar filtros de ventas a un filtro de inventario: %d %q", res.Estado, res.Detalle())
 	r.Linea("- otro usuario intenta eliminarlo: %d", e.Pedir("vendedor", "DELETE", "/api/filtros-guardados/"+fs.Items[0].ID, nil).Estado)
 	r.Linea("- el dueño lo elimina: %d", e.Pedir("contador", "DELETE", "/api/filtros-guardados/"+fs.Items[0].ID, nil).Estado)
 	res = e.Pedir("vendedor", "POST", "/api/filtros-guardados", map[string]any{"nombre": "x", "tipo": "ventas"})

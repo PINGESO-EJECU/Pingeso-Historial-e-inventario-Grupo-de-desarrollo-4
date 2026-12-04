@@ -12,3 +12,16 @@ ORDER BY tipo, lower(nombre), id;
 -- name: EliminarFiltro :execrows
 DELETE FROM filtros_guardados
 WHERE id = sqlc.arg(id) AND usuario_id = sqlc.arg(usuario_id);
+
+-- name: ObtenerFiltro :one
+SELECT * FROM filtros_guardados
+WHERE id = sqlc.arg(id) AND usuario_id = sqlc.arg(usuario_id);
+
+-- name: ActualizarFiltro :one
+-- Solo cambia los campos que vienen (NULL = sin cambio). El tipo no se puede cambiar.
+UPDATE filtros_guardados
+SET nombre         = COALESCE(sqlc.narg(nombre)::text, nombre),
+    filtros        = COALESCE(sqlc.narg(filtros)::jsonb, filtros),
+    actualizado_en = now()
+WHERE id = sqlc.arg(id) AND usuario_id = sqlc.arg(usuario_id)
+RETURNING *;

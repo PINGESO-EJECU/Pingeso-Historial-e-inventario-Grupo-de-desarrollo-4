@@ -6,20 +6,21 @@ controles en local antes de abrir el PR.
 
 ## Archivos
 
-| Archivo                            | Para qué                                                              |
-| ---------------------------------- | --------------------------------------------------------------------- |
-| `.github/workflows/ci.yml`         | Jobs `calidad`, `seguridad`, `imagen`, `zonas-horarias` y `publicar`  |
-| `.github/dependabot.yml`           | PR de actualización de Go, npm, Actions y Docker                      |
-| `apps/api/Dockerfile`              | Imagen `api` (multi-stage, distroless, usuario no root, HEALTHCHECK)  |
-| `apps/api/Dockerfile.migrate`      | Imagen `migrate` (goose + migraciones)                                |
-| `apps/api/Dockerfile.mock`         | Mock de Ventas, Stock e Identidad. Solo desarrollo, no se publica     |
-| `docker-compose.yaml`              | postgres → migrate → backend; perfil `dev` agrega el mock             |
-| `lefthook.yml`                     | Hooks pre-commit (formato, lint, gofmt, Gitleaks) y pre-push (tests)  |
-| `sonar-project.properties`         | Fuentes, exclusiones y ruta de cobertura para SonarQube               |
-| `.trivyignore.yaml`                | Excepciones de Trivy (vacío; cada una con CVE, motivo y fecha)        |
-| `package.json`, `.npmrc`, `.nvmrc` | Herramientas del repo con versión exacta (lefthook, oxlint, prettier) |
-| `.env.example`                     | Todas las variables, con valores `replace-with-*`                     |
-| `scripts/fijar-digests.sh`         | Fija por digest `alpine` y `postgres` (Hito 0)                        |
+| Archivo                            | Para qué                                                                                  |
+| ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`         | Jobs `calidad`, `seguridad`, `imagen`, `zonas-horarias` y `publicar`                      |
+| `.github/dependabot.yml`           | PR de actualización de Go, npm, Actions y Docker                                          |
+| `apps/api/Dockerfile`              | Imagen `api` (multi-stage, distroless, usuario no root, HEALTHCHECK)                      |
+| `apps/api/Dockerfile.migrate`      | Imagen `migrate` (goose + migraciones)                                                    |
+| `apps/api/Dockerfile.mock`         | Mock de Ventas, Stock e Identidad. Solo desarrollo, no se publica                         |
+| `docker-compose.yaml`              | postgres → migrate → backend; perfil `dev` agrega el mock                                 |
+| `lefthook.yml`                     | Hooks pre-commit (formato, lint, gofmt, Gitleaks) y pre-push (tests)                      |
+| `sonar-project.properties`         | Fuentes, exclusiones y ruta de cobertura para SonarQube                                   |
+| `.trivyignore.yaml`                | Excepciones de Trivy (vacío; cada una con CVE, motivo y fecha)                            |
+| `.gitleaksignore`                  | Falsos positivos de Gitleaks, uno por huella (commit:archivo:regla:línea) y con su motivo |
+| `package.json`, `.npmrc`, `.nvmrc` | Herramientas del repo con versión exacta (lefthook, oxlint, prettier)                     |
+| `.env.example`                     | Todas las variables, con valores `replace-with-*`                                         |
+| `scripts/fijar-digests.sh`         | Fija por digest `alpine` y `postgres` (Hito 0)                                            |
 
 ## Qué hay que configurar fuera del repo
 
@@ -62,6 +63,15 @@ Usar siempre Trivy v0.76.1, nunca `latest`.
 
 ## Decisiones que conviene conocer
 
+- **Go 1.26.11 en vez de 1.26.5.** Con la versión de la tabla del DAS, `govulncheck` reporta 19
+  vulnerabilidades alcanzables: 17 de la biblioteca estándar (`net/http`, `crypto/tls`), corregidas
+  entre 1.26.6 y 1.26.11, y 2 de `golang.org/x/text` v0.37.0 (corregidas en v0.41.0). Se subió el
+  `toolchain` de `go.mod`, la imagen `golang` de los tres Dockerfiles y `golang.org/x/text`.
+  Requiere la aprobación del jefe de proyecto y actualizar la tabla del DAS §3.
+- **Cobertura de código nuevo.** En un PR, SonarQube mide solo las líneas que cambian respecto de
+  `main`. El gate por defecto de SonarQube Cloud ("Sonar way") exige 80 %, más que el 60 % del
+  DAS. Por eso todo subcomando o rama nueva necesita su e2e (por ejemplo, `e2e/salud_test.go`
+  ejecuta `historial healthcheck`).
 - **Healthcheck sin shell.** La imagen es distroless, así que no hay `curl`. El binario trae el
   subcomando `historial healthcheck`, que consulta `/healthz`, y el `HEALTHCHECK` del Dockerfile
   lo invoca. Dockle (`--exit-level warn`) exige que exista un healthcheck.

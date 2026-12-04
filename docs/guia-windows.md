@@ -7,7 +7,7 @@ proyecto). Funciona con Windows PowerShell 5.1, que viene con Windows 10, y con 
 
 | Programa                  | Dónde                                                            | Notas                                                                                 |
 | ------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Go 1.26.5                 | https://go.dev/dl/ → `go1.26.5.windows-amd64.msi`                | Abrir una PowerShell **nueva** después de instalar y comprobar con `go version`       |
+| Go 1.26.11                | https://go.dev/dl/ → `go1.26.11.windows-amd64.msi`               | Abrir una PowerShell **nueva** después de instalar y comprobar con `go version`       |
 | PostgreSQL 17             | https://www.postgresql.org/download/windows/ (instalador de EDB) | Anotar la clave del usuario `postgres` y dejar el puerto 5432. pgAdmin viene incluido |
 | Docker Desktop (opcional) | https://www.docker.com/products/docker-desktop/                  | Solo si se prefiere PostgreSQL en contenedor o correr las e2e con Testcontainers      |
 
