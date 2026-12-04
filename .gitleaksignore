@@ -1,0 +1,11 @@
+# Falsos positivos de Gitleaks, revisados uno a uno (DAS §6: cero hallazgos reales).
+# Cada línea es la huella de UN hallazgo (commit:archivo:regla:línea), no un archivo completo.
+# Revisado: 2026-12-03.
+#
+# Token de prueba con "alg": "none" que el e2e usa para comprobar que la API lo rechaza (401).
+# No está firmado y no sirve para autenticarse en ningún servicio.
+173468dfb89c785882e7736a534b77f90224be3b:apps/api/e2e/acceso_test.go:jwt:99
+# Valores de la cabecera Idempotency-Key que el e2e envía para probar los reintentos.
+# Son identificadores de prueba, no credenciales.
+173468dfb89c785882e7736a534b77f90224be3b:apps/api/e2e/historial_test.go:generic-api-key:235
+173468dfb89c785882e7736a534b77f90224be3b:apps/api/e2e/historial_test.go:generic-api-key:249
