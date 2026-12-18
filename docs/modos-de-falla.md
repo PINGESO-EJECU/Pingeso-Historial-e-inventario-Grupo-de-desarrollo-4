@@ -56,4 +56,4 @@ Pasos:
    se subió, `git push origin --delete prueba/e2e-en-rojo`).
 
 Resultado: en `main` el e2e pasa; con las protecciones quitadas falla en las secciones 8 y 11.
-Corrida en rojo: _(pegar aquí el enlace a la corrida de Actions o indicar la captura)_.
+Corrida en rojo: _[corrida en rojo en Actions](https://github.com/PINGESO-EJECU/Pingeso-Historial-e-inventario-Grupo-de-desarrollo-4/actions/runs/50221124082/job/154888676089?pr=23) (PR #23, cerrado sin integrar)_.
