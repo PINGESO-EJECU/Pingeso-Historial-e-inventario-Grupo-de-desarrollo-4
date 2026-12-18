@@ -3,7 +3,7 @@
 # Migraciones con goose v3.24.1 usado como librería (cmd/migrate), compilado con el go.mod/go.sum
 # del servicio: mismas versiones fijadas y escaneadas que la API, sin los drivers de otras bases
 # que trae el binario de goose. Runtime distroless, igual que la API: sin shell ni paquetes del SO.
-FROM --platform=$BUILDPLATFORM golang:1.26.11-alpine3.23@sha256:db99415e2625ce0ee03eed09edf7f32ae8c58dc399f28cc602a87fe7238119e4 AS build
+FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine3.25@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS build
 ENV GOTOOLCHAIN=local
 WORKDIR /src
 COPY apps/api/go.mod apps/api/go.sum ./

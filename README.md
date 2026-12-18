@@ -18,7 +18,7 @@ temporales (`contracts/externos/`) y un mock local. Ver
 
 ## Stack (versiones del DAS)
 
-Go 1.26.11 · Huma v2.34.1 · pgx v5.10.0 · sqlc v1.29.0 · goose v3.24.1 · golang-jwt v5.3.1 ·
+Go 1.26.12 · Huma v2.34.1 · pgx v5.10.0 · sqlc v1.29.0 · goose v3.24.1 · golang-jwt v5.3.1 ·
 keyfunc v3.9.1 · oapi-codegen v2.8.2 · testcontainers-go v0.43.0 · PostgreSQL 17.
 
 ## Qué datos son nuestros
@@ -76,7 +76,7 @@ API en `http://localhost:5141` (docs en `/api/docs`) y mock en `http://localhost
 
 > **Windows 10:** seguir [docs/guia-windows.md](docs/guia-windows.md) (usa `dev.ps1` en vez de `make`).
 
-Requisitos: Go (cualquier versión ≥ 1.21: descarga sola la 1.26.11 por el `toolchain` de
+Requisitos: Go (cualquier versión ≥ 1.21: descarga sola la 1.26.12 por el `toolchain` de
 `go.mod`), PostgreSQL 16 o 17 y `make`. sqlc solo se necesita para regenerar queries y requiere
 un compilador C (gcc).
 

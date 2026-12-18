@@ -63,11 +63,13 @@ Usar siempre Trivy v0.76.1, nunca `latest`.
 
 ## Decisiones que conviene conocer
 
-- **Go 1.26.11 en vez de 1.26.5.** Con la versión de la tabla del DAS, `govulncheck` reporta 19
+- **Go 1.26.12 en vez de 1.26.5.** Con la versión de la tabla del DAS, `govulncheck` reporta 19
   vulnerabilidades alcanzables: 17 de la biblioteca estándar (`net/http`, `crypto/tls`), corregidas
   entre 1.26.6 y 1.26.11, y 2 de `golang.org/x/text` v0.37.0 (corregidas en v0.41.0). Se subió el
-  `toolchain` de `go.mod`, la imagen `golang` de los tres Dockerfiles y `golang.org/x/text`.
-  Requiere la aprobación del jefe de proyecto y actualizar la tabla del DAS §3.
+  `toolchain` de `go.mod`, la imagen `golang` de los tres Dockerfiles y `golang.org/x/text`. El
+  17-dic `govulncheck` reportó 5 más en la biblioteca estándar de 1.26.11 (`net/http`,
+  `net/http/httputil` y `mime/multipart`), corregidas en 1.26.12. Requiere la aprobación del jefe
+  de proyecto y actualizar la tabla del DAS §3.
 - **Imagen `migrate` sin `go install` ni alpine.** El DAS §4 pide instalar goose con
   `go install …@v3.24.1` sobre `alpine:3.23.7`. En el primer escaneo de imágenes, Trivy reportó
   7 HIGH en los paquetes de alpine (busybox, openssl) y 28 HIGH/CRITICAL en el binario de goose,

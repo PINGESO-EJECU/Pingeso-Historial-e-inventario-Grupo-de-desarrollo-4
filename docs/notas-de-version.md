@@ -40,7 +40,7 @@ Contrato API **0.2.0** (`contracts/openapi.yaml`), 16 operaciones.
 
 ### Cambios respecto del DAS (pendientes de aprobación)
 
-- Go 1.26.11 y `golang.org/x/crypto` v0.55.0, por hallazgos de govulncheck y Trivy.
+- Go 1.26.12 y `golang.org/x/crypto` v0.55.0, por hallazgos de govulncheck y Trivy.
 - Imagen `migrate` con `cmd/migrate` sobre distroless, por hallazgos de Trivy en alpine.
 
 ### Cómo se publica
