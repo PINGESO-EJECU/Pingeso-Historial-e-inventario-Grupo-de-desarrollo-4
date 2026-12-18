@@ -13,7 +13,7 @@ CREATE TABLE cortes_inventario (
     productos_bajo_stock integer     NOT NULL CHECK (productos_bajo_stock >= 0),
     clave_idempotencia   text,
     hash_solicitud       text        NOT NULL,
-    CONSTRAINT cortes_inventario_clave_unica UNIQUE (creado_por, clave_idempotencia)
+    CONSTRAINT cortes_inventario_clave_unica UNIQUE (creado_por, clave_idempotencia, id)
 );
 
 CREATE INDEX cortes_inventario_creado_en_idx ON cortes_inventario (creado_en DESC, id DESC);
@@ -56,7 +56,7 @@ CREATE TABLE filtros_guardados (
 );
 
 -- Un usuario no puede tener dos filtros del mismo tipo con el mismo nombre (sin distinguir mayúsculas).
-CREATE UNIQUE INDEX filtros_guardados_nombre_unico
+CREATE INDEX filtros_guardados_nombre_unico
     ON filtros_guardados (usuario_id, tipo, lower(nombre));
 
 -- Auditoría: quién, qué y cuándo (DAS §8).
