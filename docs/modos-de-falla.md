@@ -30,3 +30,30 @@ a las secciones de `apps/api/e2e/testdata/historial.golden.md`.
 | 23  | Un usuario modifica un filtro guardado de otro                                               | `ActualizarFiltro` filtra por `id` **y** `usuario_id`; uno ajeno responde 404, igual que al eliminar                                                                                                 | e2e §11: "otro usuario intenta modificarlo: 404"                                                                     |
 | 24  | Renombrar un filtro deja dos con el mismo nombre (distinto uso de mayúsculas)                | El índice único `filtros_guardados_nombre_unico` sobre `lower(nombre)` también aplica al `UPDATE`; responde 409                                                                                      | e2e §11: "renombrarlo con el nombre de otro filtro suyo: 409"                                                        |
 | 25  | Un filtro de ventas termina guardando filtros de inventario                                  | El tipo no se puede cambiar; el service rechaza con 422 los campos que no corresponden al tipo                                                                                                       | e2e §11: "enviar filtros de inventario a un filtro de ventas: 422"                                                   |
+
+## Evidencia: el e2e falla si se quita la protección
+
+El DAS (§9, regla 5) pide romper a propósito una protección y confirmar que el e2e la detecta.
+Se hace en una rama desechable que **nunca se integra a `main`**, quitando dos protecciones de
+la migración inicial:
+
+| Protección (modo de falla)                  | Cambio en `apps/api/db/migrations/00001_esquema_inicial.sql` (solo en la rama de prueba)                                                 | Lo que debe detectar el e2e (golden)                                                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Idempotencia de cortes (8)                  | `UNIQUE (creado_por, clave_idempotencia)` pasa a `UNIQUE (creado_por, clave_idempotencia, id)`: la restricción ya no depende de la clave | §8: ocho cortes simultáneos con la misma `Idempotency-Key` crean 8 cortes en vez de 1, y la clave reutilizada con otra nota ya no da 409 |
+| Nombre único de filtros guardados (11 y 24) | `CREATE UNIQUE INDEX filtros_guardados_nombre_unico` pasa a `CREATE INDEX filtros_guardados_nombre_unico`                                | §11: dos creaciones simultáneas del mismo nombre quedan las dos creadas, y renombrar con un nombre repetido ya no da 409                 |
+
+Pasos:
+
+1. `git checkout -b prueba/e2e-en-rojo` desde `main`.
+2. Hacer los dos cambios de la tabla en `00001_esquema_inicial.sql`.
+3. Correr el e2e: `.\dev.ps1 test` en Windows o `cd apps/api && make test-e2e`. Debe fallar
+   `TestHistorialEInventario` con la diferencia contra `historial.golden.md` en las secciones 8 y 11. Capturar esa salida.
+4. Opcional, para tenerlo en GitHub: `git commit -am "test: quita protecciones para comprobar que el e2e falla (no integrar)"`,
+   `git push -u origin prueba/e2e-en-rojo` y abrir un PR en borrador (el pipeline corre en los
+   PR). El job `calidad` queda en rojo en el paso del e2e. Capturar la corrida y cerrar el PR sin
+   integrarlo.
+5. Volver a `main` (`git checkout main`) y borrar la rama (`git branch -D prueba/e2e-en-rojo` y, si
+   se subió, `git push origin --delete prueba/e2e-en-rojo`).
+
+Resultado: en `main` el e2e pasa; con las protecciones quitadas falla en las secciones 8 y 11.
+Corrida en rojo: _(pegar aquí el enlace a la corrida de Actions o indicar la captura)_.

@@ -24,6 +24,15 @@ Cuando llegue el contrato real:
 | Campos de línea                             | `producto_id`, `sku`, `nombre`, `cantidad`, `precio_unitario`, `subtotal` (copiados al momento de la venta, para que el historial no cambie si después se edita el producto) |
 | Autenticación                               | Aceptar el JWT del usuario en `Authorization: Bearer` (lo reenviamos)                                                                                                        |
 
+**Contrato real recibido (17-dic), pendiente de integrar en el Hito 3.** Diferencias con el
+temporal:
+
+- `GET /api/ventas` no filtra por fecha y pagina con `limite` (máximo 100) y `desplazamiento`;
+  responde un arreglo sin `total`.
+- Los estados son `confirmada` y `rechazada` (no hay `anulada`; las ventas se borran con `DELETE`).
+- Las líneas vienen en `detalles` y no traen `sku`.
+- Exige `ventas:consultar` y valida su audiencia en el JWT que reenviamos.
+
 **Pregunta abierta:** la anulación es del Grupo 1. ¿El Grupo 1 actualiza el `estado` en Ventas
 vía su API (lo que suponemos), o debemos consultar también al servicio de Boletas?
 
@@ -33,6 +42,16 @@ vía su API (lo que suponemos), o debemos consultar también al servicio de Bole
 | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
 | `GET /api/existencias?pagina&tamano` | Existencia actual de cada producto, orden estable (por `producto_id`), `total`, `tamano` hasta 200 |
 | Campos                               | `producto_id`, `sku`, `nombre`, `cantidad`, `stock_minimo`, `actualizado_en`                       |
+
+**Contrato real recibido (17-dic), pendiente de integrar en el Hito 3.** Diferencias con el
+temporal:
+
+- La ruta es `GET /api/v1/existencias`, con `limite` (máximo 100) y `desplazamiento`, y responde
+  `datos` y `total`.
+- Cada existencia trae solo `producto_id`, `cantidad`, `version` y `actualizado_en`: `sku`,
+  `nombre` y `stock_minimo` habría que pedirlos a Productos (Grupo 3).
+- Solo lista productos con al menos un movimiento.
+- Exige audiencia `stock` y el permiso `stock:consultar` en el JWT que reenviamos.
 
 **Pregunta abierta:** `sku` y `nombre` son datos de Productos (Grupo 3). Nuestro paquete depende
 solo de 2 y 4; si Stock no los expone, habría que agregar la dependencia a Productos.

@@ -29,6 +29,27 @@ Las corridas del pipeline están en la pestaña **Actions** del repositorio:
 | 04-dic          | **Corrida 6** (PR #1): `calidad`, `seguridad`, `imagen` y las tres zonas horarias en verde; Trivy sin hallazgos en ambas imágenes                                                                                                                                                                  | Merge del PR #1 a `main`                                                                                                                                                                                                                                                                     |
 | 04-dic          | **Corrida 7** (`main`): todo en verde; `publicar` sube las imágenes `api` y `migrate` a GHCR firmadas con Cosign y adjunta el SBOM. Quality Gate de `main`: OK                                                                                                                                     | Dependabot empieza a abrir PR de actualización; se revisan uno por uno contra la tabla del DAS                                                                                                                                                                                               |
 | 04-dic          | Ruleset `protect-main` activo: PR obligatorio con 1 aprobación, checks `calidad`, `seguridad` e `imagen` requeridos, sin force push, sin borrado y sin bypass                                                                                                                                      | `main` solo cambia por PR con el pipeline en verde                                                                                                                                                                                                                                           |
+| 17-dic          | Los Grupos 8 (Stock) y 9 (Ventas) entregan sus contratos reales. El Grupo 6 crea nuestros permisos en Identidad (roles `administrador`, `operador` y `auditor`) y publica su contrato 1.0.0                                                                                                        | Se anotan las diferencias con nuestros contratos temporales en `docs/contratos-temporales.md`. La conexión con los tres servicios queda para el Hito 3: el Hito 2 se presenta con el mock                                                                                                    |
+
+## Estado del Hito 2
+
+| Entregable                                                                 | Estado                                                                |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Lógica real en las 16 operaciones (handler → service → store)              | Completo                                                              |
+| Persistencia en PostgreSQL propia con migraciones goose y auditoría        | Completo                                                              |
+| JWT contra JWKS, permisos por endpoint, matriz de roles, `Idempotency-Key` | Completo (con el JWKS del mock)                                       |
+| e2e contra PostgreSQL real con golden y modos de falla                     | Completo; evidencia en rojo en [modos-de-falla.md](modos-de-falla.md) |
+| SonarQube, Trivy y Gitleaks en verde                                       | Completo (re-correr el pipeline del commit presentado)                |
+| Release `v0.2.0`                                                           | Ver [notas-de-version.md](notas-de-version.md)                        |
+| Consumo de las APIs reales de Ventas, Stock e Identidad                    | Pendiente: Hito 3                                                     |
+
+## Estado de integración
+
+| Proveedor              | Hoy                  | Situación                                                                                                  |
+| ---------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Identidad (Grupo 6)    | Mock (JWKS del mock) | Permisos creados en Identidad y contrato 1.0.0 publicado; falta conectar su JWKS y exigir su emisor        |
+| Registro de venta (G9) | Mock                 | Contrato recibido el 17-dic; difiere del temporal (ver [contratos-temporales.md](contratos-temporales.md)) |
+| Stock (Grupo 8)        | Mock                 | Contrato recibido el 17-dic; difiere del temporal (ver [contratos-temporales.md](contratos-temporales.md)) |
 
 ## En curso
 
@@ -36,16 +57,20 @@ Las corridas del pipeline están en la pestaña **Actions** del repositorio:
 
 ## Bloqueantes
 
-| Bloqueante                                                                                                                                    | Depende de       |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Aprobar los cambios respecto del DAS: Go 1.26.11 y `golang.org/x/crypto` v0.55.0 (§3), e imagen `migrate` con `cmd/migrate` y distroless (§4) | Jefe de proyecto |
-| Confirmar si se usa el proyecto SonarQube Cloud del grupo o uno del curso                                                                     | Jefe de proyecto |
-| Contratos reales de Identidad (roles y claims), Ventas y Stock                                                                                | Grupos 6, 9 y 8  |
+| Bloqueante                                                                                                                                    | Depende de                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Aprobar los cambios respecto del DAS: Go 1.26.11 y `golang.org/x/crypto` v0.55.0 (§3), e imagen `migrate` con `cmd/migrate` y distroless (§4) | Jefe de proyecto                                                          |
+| Confirmar si se usa el proyecto SonarQube Cloud del grupo o uno del curso                                                                     | Jefe de proyecto                                                          |
+| URL estable de Identidad (hoy es un túnel temporal) y confirmar qué cuentas de prueba usamos por rol                                          | [Grupo 6](https://github.com/PINGESO-EJECU/ejecu-microservicio-BT-grupo6) |
+| Audiencia `stock`, permiso `stock:consultar` en el JWT que reenviamos, y origen de `sku`, `nombre` y `stock_minimo` (Productos, Grupo 3)      | [Grupo 8](https://github.com/PINGESO-EJECU/stock_pingeso) y Grupo 6       |
+| Permiso `ventas:consultar` y audiencia de Ventas en el JWT que reenviamos; filtro por fecha y `total` en el listado                           | Grupo 9 y Grupo 6                                                         |
+| Conexión entre servicios                                                                                                                      | Grupo de integración                                                      |
 
-## Siguientes pasos
+## Plan hacia el Hito 3 (ensamblaje, 21-dic)
 
-1. Merge del PR #1 y protección de `main` con los checks requeridos.
-2. Reemplazar los contratos temporales por los publicados por los Grupos 6, 8 y 9 y regenerar
-   los clientes (`make externos`).
-3. Frontend: microcomponentes en `apps/web` y su imagen (el pipeline ya la construye y escanea
-   cuando exista `apps/web/Dockerfile`).
+| Fecha     | Paso                                                                                                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 18-dic    | Release `v0.2.0` y entrega del Hito 2                                                                                                                                                                              |
+| 18–19-dic | Identidad real: `AUTH_JWKS_URL` del Grupo 6, exigir `iss = base-tecnica-grupo6`, usar `correo` si falta `nombre`, roles `administrador`, `operador` y `auditor` en la matriz de acceso, y copiar su contrato 1.0.0 |
+| 19–20-dic | Ventas y Stock: copiar sus contratos a `contracts/externos/`, regenerar los clientes (`make externos`) y adaptar solo los adaptadores; coordinar con el grupo de integración                                       |
+| 20–21-dic | Microcomponentes React (DAS §3) para el ensamblaje y release `v0.3.0`                                                                                                                                              |

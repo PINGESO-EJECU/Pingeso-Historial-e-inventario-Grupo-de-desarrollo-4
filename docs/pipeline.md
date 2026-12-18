@@ -105,8 +105,50 @@ Usar siempre Trivy v0.76.1, nunca `latest`.
 
 ## Evidencia para el Hito 2
 
-- Proyecto SonarQube con Quality Gate en verde (0 bugs y 0 vulnerabilidades nuevas, hotspots
-  revisados, duplicación < 3 %, cobertura ≥ 60 % en código nuevo).
-- Trivy sin hallazgos HIGH/CRITICAL con corrección, en repo e imágenes.
-- Pipeline en verde con `calidad`, `seguridad` e `imagen` exigidos en `main`.
-- Enlace al pipeline y al proyecto SonarQube en el README.
+Qué mostrar en la presentación y de dónde sacarlo, según cada criterio de la pauta. Toda captura
+debe mostrar el repositorio y el commit presentado.
+
+| Criterio de la pauta          | Evidencia                                                                                                                                             | Dónde                                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 1. Contrato y arquitectura    | `main` protegida (ruleset `protect-main`), hook que bloquea un secreto falso, `docker compose up`, contrato al día (`pnpm codegen && git diff` en CI) | Settings → Rules; terminal (ver abajo); `/api/docs`                                     |
+| 2. Lógica real y persistencia | Una operación que escribe, la fila en PostgreSQL y su registro en `auditoria`                                                                         | `/api/docs` y `psql` (ver abajo)                                                        |
+| 3. Seguridad de aplicación    | 401 sin token, 403 por rol, `Idempotency-Key` repetida (200 y 409), error RFC 9457                                                                    | `/api/docs`; `e2e/acceso_test.go`                                                       |
+| 4. E2E y modos de falla       | e2e en verde en `main` y en rojo con la protección quitada                                                                                            | [modos-de-falla.md](modos-de-falla.md#evidencia-el-e2e-falla-si-se-quita-la-protección) |
+| 5. SonarQube y Trivy          | Quality Gate del commit presentado; Trivy `fs` y de las imágenes `api` y `migrate`; Gitleaks                                                          | SonarQube Cloud; Actions → corrida de `main` → jobs `seguridad` e `imagen`              |
+| 6. Funcionamiento             | Lo del criterio 2 más un rechazo por rol y un error bien manejado                                                                                     | `/api/docs`, `psql`, logs de la API                                                     |
+| 7. Estado y próximos pasos    | Qué está completo, qué proveedores siguen con mock y el plan hacia el Hito 3                                                                          | [linea-de-tiempo.md](linea-de-tiempo.md)                                                |
+| 8. Claridad                   | Release `v0.2.0` y el issue de entrega                                                                                                                | Releases del repo ([notas-de-version.md](notas-de-version.md))                          |
+
+Antes de presentar, volver a correr el pipeline de `main` (Actions → corrida de `main` → **Re-run
+all jobs**): las bases de vulnerabilidades de Trivy y govulncheck cambian con el tiempo y la
+evidencia debe ser del commit presentado.
+
+### Hook que bloquea un secreto falso
+
+Requiere Gitleaks v8.30.1 instalado y los hooks activos (`pnpm exec lefthook install`). La clave
+falsa se arma en dos partes para que este documento no la contenga:
+
+```powershell
+$clave = 'AKIA' + 'Q3J7N2XW5ZK6M4RT'
+Set-Content secreto-falso.txt "aws_access_key_id = $clave"
+git add secreto-falso.txt
+git commit -m "prueba: este commit debe bloquearse"   # Gitleaks lo rechaza
+git restore --staged secreto-falso.txt
+Remove-Item secreto-falso.txt
+```
+
+En Linux o macOS: `printf 'aws_access_key_id = %s%s\n' AKIA Q3J7N2XW5ZK6M4RT > secreto-falso.txt` y
+los mismos pasos de `git`.
+
+### Persistencia y auditoría en PostgreSQL
+
+Con la API levantada (Compose o `.\dev.ps1 api`), crear o modificar un filtro o un corte desde
+`/api/docs` y después:
+
+```sql
+SELECT id, nombre, tipo, creado_en, actualizado_en FROM filtros_guardados ORDER BY creado_en DESC LIMIT 5;
+SELECT id, nota, creado_por, creado_en FROM cortes_inventario ORDER BY creado_en DESC LIMIT 5;
+SELECT creado_en, usuario_id, accion, entidad, entidad_id FROM auditoria ORDER BY creado_en DESC LIMIT 10;
+```
+
+Con Docker Compose: `docker compose exec postgres psql -U historial historial`.

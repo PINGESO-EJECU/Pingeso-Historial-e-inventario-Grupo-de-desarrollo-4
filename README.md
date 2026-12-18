@@ -13,6 +13,8 @@ temporales (`contracts/externos/`) y un mock local. Ver
 > siguiente.
 >
 > Avance, pendientes y bloqueantes: [docs/linea-de-tiempo.md](docs/linea-de-tiempo.md).
+> Notas de cada release: [docs/notas-de-version.md](docs/notas-de-version.md). Evidencia por
+> criterio de la pauta: [docs/pipeline.md](docs/pipeline.md#evidencia-para-el-hito-2).
 
 ## Stack (versiones del DAS)
 
