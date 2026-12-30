@@ -20,6 +20,7 @@ type Config struct {
 	AuthJWKSURL     string
 	VentasURL       string
 	StockURL        string
+	ProductosURL    string
 	FrontendURL     string
 	TZ              string
 	CookieSesion    string
@@ -50,6 +51,15 @@ func Cargar() (Config, error) {
 		return strings.TrimRight(v, "/")
 	}
 
+	productosURL := strings.TrimSpace(os.Getenv("PRODUCTOS_URL"))
+	if productosURL != "" {
+		u, err := url.Parse(productosURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			errs = append(errs, errors.New("PRODUCTOS_URL debe ser una URL http(s) válida"))
+		}
+		productosURL = strings.TrimRight(productosURL, "/")
+	}
+
 	c := Config{
 		Host:         strings.TrimSpace(os.Getenv("API_HOST")),
 		Puerto:       obligatoria("API_PORT"),
@@ -58,6 +68,7 @@ func Cargar() (Config, error) {
 		AuthJWKSURL:  urlObligatoria("AUTH_JWKS_URL"),
 		VentasURL:    urlObligatoria("VENTAS_URL"),
 		StockURL:     urlObligatoria("STOCK_URL"),
+		ProductosURL: productosURL,
 		FrontendURL:  urlObligatoria("FRONTEND_URL"),
 		TZ:           obligatoria("TZ"),
 		CookieSesion: valorO("AUTH_COOKIE_NAME", "sesion"),

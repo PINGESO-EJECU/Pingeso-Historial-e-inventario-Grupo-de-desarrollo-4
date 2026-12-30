@@ -46,6 +46,14 @@ type LineaVenta struct {
 	Subtotal       int64
 }
 
+// Producto es el resumen del catálogo de Productos que se usa para completar
+// sku y nombre en el inventario.
+type Producto struct {
+	ID     string
+	SKU    string
+	Nombre string
+}
+
 // Existencia de un producto tal como la entrega el servicio de Stock.
 type Existencia struct {
 	ProductoID    string
@@ -78,6 +86,11 @@ type FuenteVentas interface {
 // FuenteStock es el puerto hacia el servicio de Stock (Grupo 8).
 type FuenteStock interface {
 	ListarExistencias(ctx context.Context, pagina, tamano int) (PaginaExterna[Existencia], error)
+}
+
+// FuenteProductos es el puerto hacia el catálogo de Productos (Grupo 3).
+type FuenteProductos interface {
+	ListarProductos(ctx context.Context) ([]Producto, error)
 }
 
 // Paginacion de listados propios.
@@ -119,19 +132,21 @@ type Repositorio interface {
 
 // Dependencias del servicio.
 type Dependencias struct {
-	Ventas FuenteVentas
-	Stock  FuenteStock
-	Repo   Repositorio
+	Ventas    FuenteVentas
+	Stock     FuenteStock
+	Productos FuenteProductos
+	Repo      Repositorio
 	// Ahora permite fijar el reloj en pruebas. Si es nil se usa time.Now.
 	Ahora func() time.Time
 }
 
 // Servicio agrupa los casos de uso del paquete de trabajo "Historial e inventario".
 type Servicio struct {
-	ventas FuenteVentas
-	stock  FuenteStock
-	repo   Repositorio
-	ahora  func() time.Time
+	ventas    FuenteVentas
+	stock     FuenteStock
+	productos FuenteProductos
+	repo      Repositorio
+	ahora     func() time.Time
 }
 
 func Nuevo(d Dependencias) *Servicio {
@@ -139,5 +154,5 @@ func Nuevo(d Dependencias) *Servicio {
 	if ahora == nil {
 		ahora = time.Now
 	}
-	return &Servicio{ventas: d.Ventas, stock: d.Stock, repo: d.Repo, ahora: ahora}
+	return &Servicio{ventas: d.Ventas, stock: d.Stock, productos: d.Productos, repo: d.Repo, ahora: ahora}
 }

@@ -43,9 +43,12 @@ func DatosDemo() Datos {
 	var d Datos
 	actualizado := time.Date(2026, 11, 30, 21, 0, 0, 0, time.UTC)
 	for i, p := range catalogoDemo {
+		id := IDDemo(0xA, i+1)
+		d.Productos = append(d.Productos, Producto{
+			ID: id.String(), SKU: fmt.Sprintf("SKU-%03d", i+1), Nombre: p.nombre,
+		})
 		d.Existencias = append(d.Existencias, stock.Existencia{
-			ProductoId: IDDemo(0xA, i+1), Sku: fmt.Sprintf("SKU-%03d", i+1), Nombre: p.nombre,
-			Cantidad: p.cantidad, StockMinimo: p.minimo, ActualizadoEn: actualizado,
+			ProductoId: id, Cantidad: p.cantidad, ActualizadoEn: actualizado,
 		})
 	}
 	medios := []ventas.VentaMedioPago{ventas.Efectivo, ventas.Debito, ventas.Credito, ventas.Transferencia}

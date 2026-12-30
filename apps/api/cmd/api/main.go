@@ -27,6 +27,7 @@ import (
 	"historial-inventario/apps/api/internal/auth"
 	"historial-inventario/apps/api/internal/config"
 	"historial-inventario/apps/api/internal/externos"
+	"historial-inventario/apps/api/internal/externos/productos"
 	"historial-inventario/apps/api/internal/externos/stock"
 	"historial-inventario/apps/api/internal/externos/ventas"
 	"historial-inventario/apps/api/internal/service"
@@ -160,8 +161,17 @@ func ejecutar() error {
 	if err != nil {
 		return err
 	}
+	var fuenteProductos service.FuenteProductos
+	if cfg.ProductosURL != "" {
+		fuenteProductos, err = productos.NuevoAdaptador(cfg.ProductosURL, hc)
+		if err != nil {
+			return err
+		}
+	}
 
-	svc := service.Nuevo(service.Dependencias{Ventas: fuenteVentas, Stock: fuenteStock, Repo: store.Nuevo(pool)})
+	svc := service.Nuevo(service.Dependencias{
+		Ventas: fuenteVentas, Stock: fuenteStock, Productos: fuenteProductos, Repo: store.Nuevo(pool),
+	})
 	handler, _ := api.Nueva(api.Opciones{
 		Entorno:      cfg.Entorno,
 		FrontendURL:  cfg.FrontendURL,

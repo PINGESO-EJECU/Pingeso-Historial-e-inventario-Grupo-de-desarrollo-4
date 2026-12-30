@@ -137,6 +137,7 @@ func levantar(t *testing.T, datos mockexternos.Datos) *Entorno {
 		"AUTH_JWKS_URL="+srvMock.URL+"/.well-known/jwks.json",
 		"VENTAS_URL="+srvMock.URL,
 		"STOCK_URL="+srvMock.URL,
+		"PRODUCTOS_URL="+srvMock.URL,
 		"FRONTEND_URL=http://localhost:5140",
 		"TZ="+zonaProceso(),
 		"EXTERNOS_TIMEOUT=500ms",

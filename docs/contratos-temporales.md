@@ -43,18 +43,17 @@ vía su API (lo que suponemos), o debemos consultar también al servicio de Bole
 | `GET /api/existencias?pagina&tamano` | Existencia actual de cada producto, orden estable (por `producto_id`), `total`, `tamano` hasta 200 |
 | Campos                               | `producto_id`, `sku`, `nombre`, `cantidad`, `stock_minimo`, `actualizado_en`                       |
 
-**Contrato real recibido (17-dic), pendiente de integrar en el Hito 3.** Diferencias con el
-temporal:
+**Contrato real integrado.** El cliente se genera desde `contracts/externos/stock.yaml`
+(OpenAPI oficial de Stock):
 
-- La ruta es `GET /api/v1/existencias`, con `limite` (máximo 100) y `desplazamiento`, y responde
-  `datos` y `total`.
-- Cada existencia trae solo `producto_id`, `cantidad`, `version` y `actualizado_en`: `sku`,
-  `nombre` y `stock_minimo` habría que pedirlos a Productos (Grupo 3).
+- `GET /api/v1/existencias` con `limite` (1..100) y `desplazamiento`; responde `datos` y `total`.
+- Cada existencia trae `producto_id`, `cantidad`, `version` y `actualizado_en`.
+- `sku` y `nombre` se completan desde **Productos (Grupo 3)** con `GET /api/productos`
+  (configurable con `PRODUCTOS_URL`).
+- `stock_minimo` no está en el contrato actual de Stock: queda en `0` hasta que Stock lo exponga
+  (su rama `feat/ubicaciones-minimo-saldo-negativo` lo agrega).
 - Solo lista productos con al menos un movimiento.
 - Exige audiencia `stock` y el permiso `stock:consultar` en el JWT que reenviamos.
-
-**Pregunta abierta:** `sku` y `nombre` son datos de Productos (Grupo 3). Nuestro paquete depende
-solo de 2 y 4; si Stock no los expone, habría que agregar la dependencia a Productos.
 
 ## Grupo 6 — Base técnica / identidad (`contracts/externos/identidad.yaml`)
 

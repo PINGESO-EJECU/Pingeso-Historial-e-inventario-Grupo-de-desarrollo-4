@@ -43,26 +43,39 @@ func linea(p uuid.UUID, sku, nombre string, cant, precio int64) ventas.LineaVent
 
 // datosEscenario: noviembre de 2026 (Chile en UTC-3) con ventas justo en los bordes del día.
 func datosEscenario() mockexternos.Datos {
-	existe := func(id uuid.UUID, sku, nombre string, cant, min int64) stock.Existencia {
+	existe := func(id uuid.UUID, cant int64) stock.Existencia {
 		return stock.Existencia{
-			ProductoId: id, Sku: sku, Nombre: nombre,
-			Cantidad: cant, StockMinimo: min, ActualizadoEn: time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC),
+			ProductoId: id, Cantidad: cant,
+			ActualizadoEn: time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC),
 		}
 	}
-	d := mockexternos.Datos{Existencias: []stock.Existencia{
-		existe(pArroz, "SKU-001", "Arroz grado 1 kg", 50, 10),
-		existe(pAceite, "SKU-002", "Aceite maravilla 1 L", 5, 10),
-		existe(pLeche, "SKU-003", "Leche entera 1 L", 0, 12),
-		existe(pPromo, "-SKU-004", "=SUMA(1;2) Promo", 7, 2),
-		existe(pCafe, "SKU-005", "Café instantáneo 170 g", 12, 12),
-		existe(pTe, "SKU-006", "Té negro 100 bolsitas", 30, 5),
-	}}
+	producto := func(id uuid.UUID, sku, nombre string) mockexternos.Producto {
+		return mockexternos.Producto{ID: id.String(), SKU: sku, Nombre: nombre}
+	}
+	d := mockexternos.Datos{
+		Existencias: []stock.Existencia{
+			existe(pArroz, 50),
+			existe(pAceite, 5),
+			existe(pLeche, 0),
+			existe(pPromo, 7),
+			existe(pCafe, 12),
+			existe(pTe, 30),
+		},
+		Productos: []mockexternos.Producto{
+			producto(pArroz, "SKU-001", "Arroz grado 1 kg"),
+			producto(pAceite, "SKU-002", "Aceite maravilla 1 L"),
+			producto(pLeche, "SKU-003", "Leche entera 1 L"),
+			producto(pPromo, "-SKU-004", "=SUMA(1;2) Promo"),
+			producto(pCafe, "SKU-005", "Café instantáneo 170 g"),
+			producto(pTe, "SKU-006", "Té negro 100 bolsitas"),
+			// pYerba se agrega a Stock recién en el paso 9; su producto ya existe.
+			producto(pYerba, "SKU-007", "Yerba mate 1 kg"),
+		},
+	}
 	for i := range productosRelleno {
-		d.Existencias = append(d.Existencias, stock.Existencia{
-			ProductoId: mockexternos.IDDemo(0xF, i+1), Sku: fmt.Sprintf("REL-%03d", i+1),
-			Nombre: fmt.Sprintf("Relleno %03d", i+1), Cantidad: 1, StockMinimo: 0,
-			ActualizadoEn: time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC),
-		})
+		id := mockexternos.IDDemo(0xF, i+1)
+		d.Existencias = append(d.Existencias, existe(id, 1))
+		d.Productos = append(d.Productos, producto(id, fmt.Sprintf("REL-%03d", i+1), fmt.Sprintf("Relleno %03d", i+1)))
 	}
 
 	venta := func(n int, fecha string, estado ventas.VentaEstado, medio ventas.VentaMedioPago, lineas ...ventas.LineaVenta) ventas.Venta {
