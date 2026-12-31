@@ -10,6 +10,9 @@ import (
 // maxExistenciasPorConsulta acota cuántos productos se traen del servicio de Stock.
 const maxExistenciasPorConsulta = 50000
 
+// tamanoPaginaStock es el máximo que acepta GET /api/v1/existencias (limite <= 100).
+const tamanoPaginaStock = 100
+
 var OrdenesInventario = []string{"nombre", "sku", "cantidad-asc", "cantidad-desc"}
 
 // FiltroInventario filtra el inventario restante. Se persiste como JSON en filtros guardados.
@@ -121,13 +124,14 @@ func (s *Servicio) ListarInventario(ctx context.Context, f FiltroInventario, p P
 	}, nil
 }
 
-// traerExistencias recorre todas las páginas del servicio de Stock, sin duplicados.
+// traerExistencias recorre todas las páginas del servicio de Stock, sin duplicados,
+// y completa sku/nombre con el catálogo de Productos cuando está configurado.
 func (s *Servicio) traerExistencias(ctx context.Context) ([]Existencia, error) {
 	vistos := make(map[string]struct{})
 	var items []Existencia
-	maxPaginas := maxExistenciasPorConsulta/tamanoPaginaExterna + 1
+	maxPaginas := maxExistenciasPorConsulta/tamanoPaginaStock + 1
 	for pagina := 1; pagina <= maxPaginas; pagina++ {
-		p, err := s.stock.ListarExistencias(ctx, pagina, tamanoPaginaExterna)
+		p, err := s.stock.ListarExistencias(ctx, pagina, tamanoPaginaStock)
 		if err != nil {
 			return nil, err
 		}
@@ -141,8 +145,24 @@ func (s *Servicio) traerExistencias(ctx context.Context) ([]Existencia, error) {
 			vistos[e.ProductoID] = struct{}{}
 			items = append(items, e)
 		}
-		if len(p.Items) < tamanoPaginaExterna || pagina*tamanoPaginaExterna >= p.Total {
+		if len(p.Items) < tamanoPaginaStock || pagina*tamanoPaginaStock >= p.Total {
 			break
+		}
+	}
+	if s.productos != nil {
+		catalogo, err := s.productos.ListarProductos(ctx)
+		if err != nil {
+			return nil, err
+		}
+		porID := make(map[string]Producto, len(catalogo))
+		for _, prod := range catalogo {
+			porID[prod.ID] = prod
+		}
+		for i := range items {
+			if prod, ok := porID[items[i].ProductoID]; ok {
+				items[i].SKU = prod.SKU
+				items[i].Nombre = prod.Nombre
+			}
 		}
 	}
 	return items, nil

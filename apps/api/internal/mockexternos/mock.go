@@ -24,18 +24,29 @@ import (
 const (
 	ServicioVentas    = "ventas"
 	ServicioStock     = "stock"
+	ServicioProductos = "productos"
 	ServicioIdentidad = "identidad"
 )
+
+// Producto es el subconjunto de GET /api/productos que Historial usa para
+// completar sku y nombre en el inventario.
+type Producto struct {
+	ID     string `json:"id"`
+	SKU    string `json:"sku"`
+	Nombre string `json:"nombre"`
+}
 
 type Datos struct {
 	Ventas      []ventas.Venta
 	Existencias []stock.Existencia
+	Productos   []Producto
 }
 
 type Mock struct {
 	mu          sync.RWMutex
 	ventas      []ventas.Venta
 	existencias []stock.Existencia
+	productos   []Producto
 	llave       ed25519.PrivateKey
 	kid         string
 	retraso     map[string]time.Duration
@@ -53,8 +64,9 @@ func Nuevo(d Datos, semilla string) *Mock {
 	slices.SortStableFunc(v, func(a, b ventas.Venta) int { return a.Fecha.Compare(b.Fecha) })
 	e := slices.Clone(d.Existencias)
 	slices.SortStableFunc(e, func(a, b stock.Existencia) int { return strings.Compare(a.ProductoId.String(), b.ProductoId.String()) })
+	pr := slices.Clone(d.Productos)
 	return &Mock{
-		ventas: v, existencias: e, llave: llave, kid: kid,
+		ventas: v, existencias: e, productos: pr, llave: llave, kid: kid,
 		retraso: map[string]time.Duration{}, fallo: map[string]int{},
 		encabezados: map[string]http.Header{}, llamadas: map[string]int{},
 	}
@@ -64,7 +76,8 @@ func (m *Mock) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/ventas", m.listarVentas)
 	mux.HandleFunc("GET /api/ventas/{id}", m.obtenerVenta)
-	mux.HandleFunc("GET /api/existencias", m.listarExistencias)
+	mux.HandleFunc("GET /api/v1/existencias", m.listarExistencias)
+	mux.HandleFunc("GET /api/productos", m.listarProductos)
 	mux.HandleFunc("GET /.well-known/jwks.json", m.jwks)
 	return mux
 }
@@ -159,26 +172,16 @@ func (m *Mock) listarVentas(w http.ResponseWriter, r *http.Request) {
 	if !m.preparar(ServicioVentas, w, r) {
 		return
 	}
-	q := r.URL.Query()
-	desde, err1 := time.Parse(time.RFC3339, q.Get("desde"))
-	hasta, err2 := time.Parse(time.RFC3339, q.Get("hasta"))
-	pagina, tamano, err3 := paginacion(q.Get("pagina"), q.Get("tamano"))
-	if err1 != nil || err2 != nil || err3 != nil {
+	limite, desplazamiento, err := paginacionV1(
+		r.URL.Query().Get("limite"), r.URL.Query().Get("desplazamiento"))
+	if err != nil {
 		problema(w, http.StatusBadRequest, "parámetros inválidos")
 		return
 	}
 	m.mu.RLock()
-	var enRango []ventas.Venta
-	for _, v := range m.ventas {
-		if !v.Fecha.Before(desde) && v.Fecha.Before(hasta) {
-			enRango = append(enRango, v)
-		}
-	}
+	items := desdeDesplazamiento(m.ventas, desplazamiento, limite)
 	m.mu.RUnlock()
-	responderJSON(w, http.StatusOK, ventas.PaginaVentas{
-		Items: pagina0(enRango, pagina, tamano), Pagina: int32(pagina), Tamano: int32(tamano),
-		Total: int32(len(enRango)),
-	})
+	responderJSON(w, http.StatusOK, items)
 }
 
 func (m *Mock) obtenerVenta(w http.ResponseWriter, r *http.Request) {
@@ -201,17 +204,30 @@ func (m *Mock) listarExistencias(w http.ResponseWriter, r *http.Request) {
 	if !m.preparar(ServicioStock, w, r) {
 		return
 	}
-	pagina, tamano, err := paginacion(r.URL.Query().Get("pagina"), r.URL.Query().Get("tamano"))
+	limite, desplazamiento, err := paginacionV1(
+		r.URL.Query().Get("limite"), r.URL.Query().Get("desplazamiento"))
 	if err != nil {
 		problema(w, http.StatusBadRequest, "parámetros inválidos")
 		return
 	}
 	m.mu.RLock()
-	items := pagina0(m.existencias, pagina, tamano)
+	items := desdeDesplazamiento(m.existencias, desplazamiento, limite)
 	total := len(m.existencias)
 	m.mu.RUnlock()
 	responderJSON(w, http.StatusOK, stock.PaginaExistencias{
-		Items: items, Pagina: int32(pagina), Tamano: int32(tamano), Total: int32(total),
+		Datos: &items, Total: int64(total),
+	})
+}
+
+func (m *Mock) listarProductos(w http.ResponseWriter, r *http.Request) {
+	if !m.preparar(ServicioProductos, w, r) {
+		return
+	}
+	m.mu.RLock()
+	productos := slices.Clone(m.productos)
+	m.mu.RUnlock()
+	responderJSON(w, http.StatusOK, map[string]any{
+		"productos": productos, "total": len(productos),
 	})
 }
 
@@ -246,28 +262,28 @@ func (m *Mock) registrar(servicio string, r *http.Request) {
 	m.llamadas[servicio]++
 }
 
-func paginacion(p, t string) (int, int, error) {
-	pagina, tamano := 1, 100
+// paginacionV1 valida limite (1..100) y desplazamiento (0..1000000) de Stock v1 y Ventas.
+func paginacionV1(limite, desplazamiento string) (int, int, error) {
+	l, d := 20, 0
 	var err error
-	if p != "" {
-		if pagina, err = strconv.Atoi(p); err != nil || pagina < 1 {
+	if limite != "" {
+		if l, err = strconv.Atoi(limite); err != nil || l < 1 || l > 100 {
 			return 0, 0, strconv.ErrRange
 		}
 	}
-	if t != "" {
-		if tamano, err = strconv.Atoi(t); err != nil || tamano < 1 || tamano > 200 {
+	if desplazamiento != "" {
+		if d, err = strconv.Atoi(desplazamiento); err != nil || d < 0 || d > 1000000 {
 			return 0, 0, strconv.ErrRange
 		}
 	}
-	return pagina, tamano, nil
+	return l, d, nil
 }
 
-func pagina0[T any](items []T, pagina, tamano int) []T {
-	ini := (pagina - 1) * tamano
-	if ini >= len(items) {
+func desdeDesplazamiento[T any](items []T, desplazamiento, limite int) []T {
+	if desplazamiento >= len(items) {
 		return []T{}
 	}
-	return slices.Clone(items[ini:min(ini+tamano, len(items))])
+	return slices.Clone(items[desplazamiento:min(desplazamiento+limite, len(items))])
 }
 
 func responderJSON(w http.ResponseWriter, estado int, v any) {

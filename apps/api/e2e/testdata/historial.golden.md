@@ -39,7 +39,7 @@
 
 ## 4. Octubre completo: más de 200 ventas obliga a paginar contra Ventas
 
-- llamadas a Ventas: 3
+- llamadas a Ventas: 5
 - emitidas: 442 por $532490; anuladas: 9 por $9000; días en el resumen: 31
 - incluye V0 (31-oct 23:59:59 en Chile, 1-nov en UTC): sí
 
@@ -60,24 +60,22 @@
 - producto_id no UUID: 422 application/problem+json
 - fecha inválida: 422 application/problem+json
 
-## 7. Inventario restante (236 productos: dos páginas contra Stock)
+## 7. Inventario restante (236 productos: tres páginas contra Stock)
 
-- total: 236 productos, 334 unidades, 1 sin stock, 3 bajo stock
+- total: 236 productos, 334 unidades, 1 sin stock, 1 bajo stock
 - top 3 por cantidad:
 
 | producto | cantidad | mínimo | bajo stock | sin stock |
 |---|---|---|---|---|
-| Arroz grado 1 kg | 50 | 10 | false | false |
-| Té negro 100 bolsitas | 30 | 5 | false | false |
-| Café instantáneo 170 g | 12 | 12 | true | false |
+| Arroz grado 1 kg | 50 | 0 | false | false |
+| Té negro 100 bolsitas | 30 | 0 | false | false |
+| Café instantáneo 170 g | 12 | 0 | false | false |
 
-- solo bajo stock (3):
+- solo bajo stock (1):
 
 | producto | cantidad | mínimo | bajo stock | sin stock |
 |---|---|---|---|---|
-| Aceite maravilla 1 L | 5 | 10 | true | false |
-| Café instantáneo 170 g | 12 | 12 | true | false |
-| Leche entera 1 L | 0 | 12 | true | true |
+| Leche entera 1 L | 0 | 0 | true | true |
 
 - búsqueda "CAF" (sin distinguir mayúsculas): 1 resultado(s), Café instantáneo 170 g
 
@@ -108,22 +106,20 @@
 
 ```csv
 venta_id;fecha;hora;estado;medio_pago;producto_id;sku;nombre;cantidad;precio_unitario;subtotal
-0000000b-0000-4000-8000-000000000001;2026-11-01;00:30:00;emitida;efectivo;0000000a-0000-4000-8000-000000000001;SKU-001;Arroz grado 1 kg;2;1490;2980
-0000000b-0000-4000-8000-000000000002;2026-11-01;23:30:00;emitida;debito;0000000a-0000-4000-8000-000000000002;SKU-002;Aceite maravilla 1 L;1;2890;2890
-0000000b-0000-4000-8000-000000000002;2026-11-01;23:30:00;emitida;debito;0000000a-0000-4000-8000-000000000005;SKU-005;Café instantáneo 170 g;1;5990;5990
-0000000b-0000-4000-8000-000000000003;2026-11-02;00:00:00;emitida;credito;0000000a-0000-4000-8000-000000000004;'-SKU-004;"'=SUMA(1;2) Promo";3;1000;3000
-0000000b-0000-4000-8000-000000000004;2026-11-02;12:00:00;anulada;efectivo;0000000a-0000-4000-8000-000000000001;SKU-001;Arroz grado 1 kg;10;1490;14900
-0000000b-0000-4000-8000-000000000005;2026-11-03;17:00:00;emitida;transferencia;0000000a-0000-4000-8000-000000000006;SKU-006;Té negro 100 bolsitas;2;3290;6580
-0000000b-0000-4000-8000-000000000005;2026-11-03;17:00:00;emitida;transferencia;0000000a-0000-4000-8000-000000000001;SKU-001;Arroz grado 1 kg;1;1490;1490
-0000000b-0000-4000-8000-000000000006;2026-11-03;23:59:59;emitida;credito;0000000a-0000-4000-8000-000000000003;SKU-003;Leche entera 1 L;4;1150;4600
+0000000b-0000-4000-8000-000000000001;2026-11-01;00:30:00;emitida;efectivo;0000000a-0000-4000-8000-000000000001;;Arroz grado 1 kg;2;1490;2980
+0000000b-0000-4000-8000-000000000002;2026-11-01;23:30:00;emitida;debito;0000000a-0000-4000-8000-000000000002;;Aceite maravilla 1 L;1;2890;2890
+0000000b-0000-4000-8000-000000000002;2026-11-01;23:30:00;emitida;debito;0000000a-0000-4000-8000-000000000005;;Café instantáneo 170 g;1;5990;5990
+0000000b-0000-4000-8000-000000000003;2026-11-02;00:00:00;emitida;credito;0000000a-0000-4000-8000-000000000004;;"'=SUMA(1;2) Promo";3;1000;3000
+0000000b-0000-4000-8000-000000000004;2026-11-02;12:00:00;anulada;efectivo;0000000a-0000-4000-8000-000000000001;;Arroz grado 1 kg;10;1490;14900
+0000000b-0000-4000-8000-000000000005;2026-11-03;17:00:00;emitida;transferencia;0000000a-0000-4000-8000-000000000006;;Té negro 100 bolsitas;2;3290;6580
+0000000b-0000-4000-8000-000000000005;2026-11-03;17:00:00;emitida;transferencia;0000000a-0000-4000-8000-000000000001;;Arroz grado 1 kg;1;1490;1490
+0000000b-0000-4000-8000-000000000006;2026-11-03;23:59:59;emitida;credito;0000000a-0000-4000-8000-000000000003;;Leche entera 1 L;4;1150;4600
 ```
 
-- inventario bajo stock: 201, 2 filas
+- inventario bajo stock: 201, 0 filas
 
 ```csv
 producto_id;sku;nombre;cantidad;stock_minimo;bajo_stock;sin_stock
-0000000a-0000-4000-8000-000000000002;SKU-002;Aceite maravilla 1 L;5;10;si;no
-0000000a-0000-4000-8000-000000000005;SKU-005;Café instantáneo 170 g;12;12;si;no
 ```
 
 - reportes detalle-ventas guardados: 1

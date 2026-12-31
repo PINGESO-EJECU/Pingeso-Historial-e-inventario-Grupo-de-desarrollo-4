@@ -42,6 +42,7 @@ services:
       AUTH_JWKS_URL: ${COMPOSE_AUTH_JWKS_URL:-http://mock-externos:5149/.well-known/jwks.json}
       VENTAS_URL: ${COMPOSE_VENTAS_URL:-http://mock-externos:5149}
       STOCK_URL: ${COMPOSE_STOCK_URL:-http://mock-externos:5149}
+      PRODUCTOS_URL: ${COMPOSE_PRODUCTOS_URL:-http://mock-externos:5149}
       FRONTEND_URL: http://localhost:5140
       TZ: America/Santiago
     ports:

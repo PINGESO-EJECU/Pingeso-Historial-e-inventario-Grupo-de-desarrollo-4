@@ -27,8 +27,12 @@ func NuevoAdaptador(baseURL string, hc *http.Client) (*Adaptador, error) {
 }
 
 func (a *Adaptador) ListarExistencias(ctx context.Context, pagina, tamano int) (service.PaginaExterna[service.Existencia], error) {
-	p, t := int32(pagina), int32(tamano)
-	res, err := a.c.ListarExistenciasWithResponse(ctx, &ListarExistenciasParams{Pagina: &p, Tamano: &t})
+	limite := int64(tamano)
+	desplazamiento := int64(pagina-1) * limite
+	res, err := a.c.ListarExistenciasWithResponse(ctx, &ListarExistenciasParams{
+		Limite:         &limite,
+		Desplazamiento: &desplazamiento,
+	})
 	if err != nil {
 		return service.PaginaExterna[service.Existencia]{}, service.ErrExterno(nombreServicio, externos.EsTimeout(err), err)
 	}
@@ -36,11 +40,16 @@ func (a *Adaptador) ListarExistencias(ctx context.Context, pagina, tamano int) (
 		return service.PaginaExterna[service.Existencia]{}, service.ErrExterno(nombreServicio, false,
 			fmt.Errorf("listar existencias: estado %d", res.StatusCode()))
 	}
-	items := make([]service.Existencia, len(res.JSON200.Items))
-	for i, e := range res.JSON200.Items {
+	var datos []Existencia
+	if res.JSON200.Datos != nil {
+		datos = *res.JSON200.Datos
+	}
+	items := make([]service.Existencia, len(datos))
+	for i, e := range datos {
 		items[i] = service.Existencia{
-			ProductoID: e.ProductoId.String(), SKU: e.Sku, Nombre: e.Nombre,
-			Cantidad: e.Cantidad, StockMinimo: e.StockMinimo, ActualizadoEn: e.ActualizadoEn,
+			ProductoID:    e.ProductoId.String(),
+			Cantidad:      e.Cantidad,
+			ActualizadoEn: e.ActualizadoEn,
 		}
 	}
 	return service.PaginaExterna[service.Existencia]{Items: items, Total: int(res.JSON200.Total)}, nil

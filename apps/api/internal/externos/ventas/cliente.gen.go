@@ -4,6 +4,7 @@
 package ventas
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -17,34 +18,16 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
-// Defines values for VentaEstado.
+// Defines values for SolicitudMedioPago.
 const (
-	Anulada VentaEstado = "anulada"
-	Emitida VentaEstado = "emitida"
+	Credito       SolicitudMedioPago = "credito"
+	Debito        SolicitudMedioPago = "debito"
+	Efectivo      SolicitudMedioPago = "efectivo"
+	Transferencia SolicitudMedioPago = "transferencia"
 )
 
-// Valid indicates whether the value is a known member of the VentaEstado enum.
-func (e VentaEstado) Valid() bool {
-	switch e {
-	case Anulada:
-		return true
-	case Emitida:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for VentaMedioPago.
-const (
-	Credito       VentaMedioPago = "credito"
-	Debito        VentaMedioPago = "debito"
-	Efectivo      VentaMedioPago = "efectivo"
-	Transferencia VentaMedioPago = "transferencia"
-)
-
-// Valid indicates whether the value is a known member of the VentaMedioPago enum.
-func (e VentaMedioPago) Valid() bool {
+// Valid indicates whether the value is a known member of the SolicitudMedioPago enum.
+func (e SolicitudMedioPago) Valid() bool {
 	switch e {
 	case Credito:
 		return true
@@ -59,69 +42,160 @@ func (e VentaMedioPago) Valid() bool {
 	}
 }
 
-// LineaVenta defines model for LineaVenta.
-type LineaVenta struct {
-	Cantidad int64  `json:"cantidad"`
-	Nombre   string `json:"nombre"`
+// CambioPendiente defines model for CambioPendiente.
+type CambioPendiente struct {
+	Borrar    bool    `json:"borrar"`
+	Productos *[]Item `json:"productos"`
+	Usuario   string  `json:"usuario"`
+}
 
-	// PrecioUnitario Pesos
+// Detalle defines model for Detalle.
+type Detalle struct {
+	Cantidad       int32              `json:"cantidad"`
+	CostoUnitario  int64              `json:"costo_unitario"`
+	Nombre         string             `json:"nombre"`
 	PrecioUnitario int64              `json:"precio_unitario"`
 	ProductoId     openapi_types.UUID `json:"producto_id"`
-	Sku            string             `json:"sku"`
-
-	// Subtotal Pesos
-	Subtotal int64 `json:"subtotal"`
+	Subtotal       int64              `json:"subtotal"`
 }
 
-// PaginaVentas defines model for PaginaVentas.
-type PaginaVentas struct {
-	Items  []Venta `json:"items"`
-	Pagina int32   `json:"pagina"`
-	Tamano int32   `json:"tamano"`
-
-	// Total Total de ventas en el intervalo
-	Total int32 `json:"total"`
+// Edicion defines model for Edicion.
+type Edicion struct {
+	// Schema A URL to the JSON Schema for this object.
+	//
+	// Examples: https://example.com/api/schemas/Edicion.json
+	Schema    *string `json:"$schema,omitempty"`
+	Productos *[]Item `json:"productos"`
 }
 
-// Problema RFC 9457
-type Problema struct {
+// ErrorDetail defines model for ErrorDetail.
+type ErrorDetail struct {
+	// Location Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+	Location *string `json:"location,omitempty"`
+
+	// Message Error message text
+	Message *string `json:"message,omitempty"`
+
+	// Value The value at the given location
+	Value interface{} `json:"value,omitempty"`
+}
+
+// ErrorModel defines model for ErrorModel.
+type ErrorModel struct {
+	// Schema A URL to the JSON Schema for this object.
+	//
+	// Examples: https://example.com/api/schemas/ErrorModel.json
+	Schema *string `json:"$schema,omitempty"`
+
+	// Detail A human-readable explanation specific to this occurrence of the problem.
+	//
+	// Examples: Property foo is required but is missing.
 	Detail *string `json:"detail,omitempty"`
-	Status *int32  `json:"status,omitempty"`
-	Title  *string `json:"title,omitempty"`
-	Type   *string `json:"type,omitempty"`
+
+	// Errors Optional list of individual error details
+	Errors *[]ErrorDetail `json:"errors,omitempty"`
+
+	// Instance A URI reference that identifies the specific occurrence of the problem.
+	//
+	// Examples: https://example.com/error-log/abc123
+	Instance *string `json:"instance,omitempty"`
+
+	// Status HTTP status code
+	//
+	// Examples: 400
+	Status *int64 `json:"status,omitempty"`
+
+	// Title A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+	//
+	// Examples: Bad Request
+	Title *string `json:"title,omitempty"`
+
+	// Type A URI reference to human-readable documentation for the error.
+	//
+	// Examples: https://example.com/errors/example
+	Type *string `json:"type,omitempty"`
 }
+
+// Item defines model for Item.
+type Item struct {
+	Cantidad   int32              `json:"cantidad"`
+	ProductoId openapi_types.UUID `json:"producto_id"`
+}
+
+// Precio defines model for Precio.
+type Precio struct {
+	// Schema A URL to the JSON Schema for this object.
+	//
+	// Examples: https://example.com/api/schemas/Precio.json
+	Schema      *string `json:"$schema,omitempty"`
+	Nombre      string  `json:"nombre"`
+	PrecioVenta int64   `json:"precio_venta"`
+}
+
+// ProductoCatalogo defines model for ProductoCatalogo.
+type ProductoCatalogo struct {
+	Id          string `json:"id"`
+	Nombre      string `json:"nombre"`
+	PrecioVenta int64  `json:"precio_venta"`
+	Sku         string `json:"sku"`
+}
+
+// Solicitud defines model for Solicitud.
+type Solicitud struct {
+	// Schema A URL to the JSON Schema for this object.
+	//
+	// Examples: https://example.com/api/schemas/Solicitud.json
+	Schema    *string            `json:"$schema,omitempty"`
+	MedioPago SolicitudMedioPago `json:"medio_pago"`
+	Productos *[]Item            `json:"productos"`
+}
+
+// SolicitudMedioPago defines model for Solicitud.MedioPago.
+type SolicitudMedioPago string
 
 // Venta defines model for Venta.
 type Venta struct {
-	Detalle []LineaVenta `json:"detalle"`
-
-	// Estado El Grupo 1 (Boleta y anulación) cambia el estado a anulada vía la API del Grupo 9
-	Estado    VentaEstado        `json:"estado"`
-	Fecha     time.Time          `json:"fecha"`
-	Id        openapi_types.UUID `json:"id"`
-	MedioPago VentaMedioPago     `json:"medio_pago"`
-
-	// Total Monto total en pesos (CLP), IVA incluido
-	Total      int64              `json:"total"`
-	VendedorId openapi_types.UUID `json:"vendedor_id"`
+	// Schema A URL to the JSON Schema for this object.
+	//
+	// Examples: https://example.com/api/schemas/Venta.json
+	Schema          *string            `json:"$schema,omitempty"`
+	CambioPendiente *CambioPendiente   `json:"cambio_pendiente,omitempty"`
+	Detalles        *[]Detalle         `json:"detalles"`
+	Estado          string             `json:"estado"`
+	Fecha           time.Time          `json:"fecha"`
+	Id              openapi_types.UUID `json:"id"`
+	MedioPago       string             `json:"medio_pago"`
+	Total           int64              `json:"total"`
+	VendedorId      openapi_types.UUID `json:"vendedor_id"`
+	Version         string             `json:"version"`
 }
-
-// VentaEstado El Grupo 1 (Boleta y anulación) cambia el estado a anulada vía la API del Grupo 9
-type VentaEstado string
-
-// VentaMedioPago defines model for Venta.MedioPago.
-type VentaMedioPago string
 
 // ListarVentasParams defines parameters for ListarVentas.
 type ListarVentasParams struct {
-	// Desde Inicio del intervalo, inclusivo (RFC 3339)
-	Desde time.Time `form:"desde" json:"desde"`
-
-	// Hasta Fin del intervalo, exclusivo (RFC 3339)
-	Hasta  time.Time `form:"hasta" json:"hasta"`
-	Pagina *int32    `form:"pagina,omitempty" json:"pagina,omitempty"`
-	Tamano *int32    `form:"tamano,omitempty" json:"tamano,omitempty"`
+	Limite         *int32 `form:"limite,omitempty" json:"limite,omitempty"`
+	Desplazamiento *int32 `form:"desplazamiento,omitempty" json:"desplazamiento,omitempty"`
 }
+
+// CrearVentaParams defines parameters for CrearVenta.
+type CrearVentaParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// BorrarVentaParams defines parameters for BorrarVenta.
+type BorrarVentaParams struct {
+	XVentaVersion string `json:"X-Venta-Version"`
+}
+
+// EditarVentaParams defines parameters for EditarVenta.
+type EditarVentaParams struct {
+	XVentaVersion string `json:"X-Venta-Version"`
+}
+
+// CrearVentaJSONRequestBody defines body for CrearVenta for application/json ContentType.
+type CrearVentaJSONRequestBody = Solicitud
+
+// EditarVentaJSONRequestBody defines body for EditarVenta for application/json ContentType.
+type EditarVentaJSONRequestBody = Edicion
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -197,20 +271,56 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
-	// ListarVentas Lista ventas en un intervalo [desde, hasta), ordenadas por fecha ascendente
+	// ListarProductosVenta Lista productos vendibles del catálogo de Productos
 	//
-	// Corresponds with GET /api/ventas (the `ListarVentas` operationId).
+	// Corresponds with GET /api/catalogo/productos (the `ListarProductosVenta` operationId).
+	ListarProductosVenta(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListarVentas performs a GET /api/ventas (the `ListarVentas` operationId) request.
 	ListarVentas(ctx context.Context, params *ListarVentasParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ObtenerVenta Obtiene una venta con su detalle
-	//
-	// Corresponds with GET /api/ventas/{id} (the `ObtenerVenta` operationId).
-	ObtenerVenta(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// CrearVentaWithBody performs a POST /api/ventas (the `CrearVenta` operationId) request,
+	// with any type of body and a specified content type.
+	CrearVentaWithBody(ctx context.Context, params *CrearVentaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CrearVenta performs a POST /api/ventas (the `CrearVenta` operationId) request.
+	// Takes a body of the `application/json` content type.
+	CrearVenta(ctx context.Context, params *CrearVentaParams, body CrearVentaJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PrecioProducto performs a GET /api/ventas/productos/{id} (the `PrecioProducto` operationId) request.
+	PrecioProducto(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BorrarVenta performs a DELETE /api/ventas/{id} (the `BorrarVenta` operationId) request.
+	BorrarVenta(ctx context.Context, id openapi_types.UUID, params *BorrarVentaParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConsultarVenta performs a GET /api/ventas/{id} (the `ConsultarVenta` operationId) request.
+	ConsultarVenta(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EditarVentaWithBody performs a PUT /api/ventas/{id} (the `EditarVenta` operationId) request,
+	// with any type of body and a specified content type.
+	EditarVentaWithBody(ctx context.Context, id openapi_types.UUID, params *EditarVentaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EditarVenta performs a PUT /api/ventas/{id} (the `EditarVenta` operationId) request.
+	// Takes a body of the `application/json` content type.
+	EditarVenta(ctx context.Context, id openapi_types.UUID, params *EditarVentaParams, body EditarVentaJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
-// ListarVentas Lista ventas en un intervalo [desde, hasta), ordenadas por fecha ascendente
+// ListarProductosVenta Lista productos vendibles del catálogo de Productos
 //
-// Corresponds with GET /api/ventas (the `ListarVentas` operationId).
+// Corresponds with GET /api/catalogo/productos (the `ListarProductosVenta` operationId).
+func (c *Client) ListarProductosVenta(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListarProductosVentaRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListarVentas performs a GET /api/ventas (the `ListarVentas` operationId) request.
 func (c *Client) ListarVentas(ctx context.Context, params *ListarVentasParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListarVentasRequest(c.Server, params)
 	if err != nil {
@@ -223,11 +333,10 @@ func (c *Client) ListarVentas(ctx context.Context, params *ListarVentasParams, r
 	return c.Client.Do(req)
 }
 
-// ObtenerVenta Obtiene una venta con su detalle
-//
-// Corresponds with GET /api/ventas/{id} (the `ObtenerVenta` operationId).
-func (c *Client) ObtenerVenta(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewObtenerVentaRequest(c.Server, id)
+// CrearVentaWithBody performs a POST /api/ventas (the `CrearVenta` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) CrearVentaWithBody(ctx context.Context, params *CrearVentaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCrearVentaRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -236,6 +345,114 @@ func (c *Client) ObtenerVenta(ctx context.Context, id openapi_types.UUID, reqEdi
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// CrearVenta performs a POST /api/ventas (the `CrearVenta` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) CrearVenta(ctx context.Context, params *CrearVentaParams, body CrearVentaJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCrearVentaRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PrecioProducto performs a GET /api/ventas/productos/{id} (the `PrecioProducto` operationId) request.
+func (c *Client) PrecioProducto(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPrecioProductoRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// BorrarVenta performs a DELETE /api/ventas/{id} (the `BorrarVenta` operationId) request.
+func (c *Client) BorrarVenta(ctx context.Context, id openapi_types.UUID, params *BorrarVentaParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBorrarVentaRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ConsultarVenta performs a GET /api/ventas/{id} (the `ConsultarVenta` operationId) request.
+func (c *Client) ConsultarVenta(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConsultarVentaRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EditarVentaWithBody performs a PUT /api/ventas/{id} (the `EditarVenta` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) EditarVentaWithBody(ctx context.Context, id openapi_types.UUID, params *EditarVentaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEditarVentaRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EditarVenta performs a PUT /api/ventas/{id} (the `EditarVenta` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) EditarVenta(ctx context.Context, id openapi_types.UUID, params *EditarVentaParams, body EditarVentaJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEditarVentaRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// NewListarProductosVentaRequest constructs an http.Request for the ListarProductosVenta method
+func NewListarProductosVentaRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/catalogo/productos")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewListarVentasRequest constructs an http.Request for the ListarVentas method
@@ -266,25 +483,9 @@ func NewListarVentasRequest(server string, params *ListarVentasParams) (*http.Re
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
-		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "desde", params.Desde, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
-			return nil, err
-		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
-		}
+		if params.Limite != nil {
 
-		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "hasta", params.Hasta, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
-			return nil, err
-		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
-		}
-
-		if params.Pagina != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pagina", *params.Pagina, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "limite", *params.Limite, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -294,9 +495,9 @@ func NewListarVentasRequest(server string, params *ListarVentasParams) (*http.Re
 
 		}
 
-		if params.Tamano != nil {
+		if params.Desplazamiento != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tamano", *params.Tamano, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "desplazamiento", *params.Desplazamiento, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -320,8 +521,142 @@ func NewListarVentasRequest(server string, params *ListarVentasParams) (*http.Re
 	return req, nil
 }
 
-// NewObtenerVentaRequest constructs an http.Request for the ObtenerVenta method
-func NewObtenerVentaRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+// NewCrearVentaRequest calls the generic CrearVenta builder with application/json body
+func NewCrearVentaRequest(server string, params *CrearVentaParams, body CrearVentaJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCrearVentaRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCrearVentaRequestWithBody constructs an http.Request for the CrearVenta method, with any body, and a specified content type
+func NewCrearVentaRequestWithBody(server string, params *CrearVentaParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/ventas")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewPrecioProductoRequest constructs an http.Request for the PrecioProducto method
+func NewPrecioProductoRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/ventas/productos/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewBorrarVentaRequest constructs an http.Request for the BorrarVenta method
+func NewBorrarVentaRequest(server string, id openapi_types.UUID, params *BorrarVentaParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/ventas/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Venta-Version", params.XVentaVersion, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Venta-Version", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewConsultarVentaRequest constructs an http.Request for the ConsultarVenta method
+func NewConsultarVentaRequest(server string, id openapi_types.UUID) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -349,6 +684,66 @@ func NewObtenerVentaRequest(server string, id openapi_types.UUID) (*http.Request
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewEditarVentaRequest calls the generic EditarVenta builder with application/json body
+func NewEditarVentaRequest(server string, id openapi_types.UUID, params *EditarVentaParams, body EditarVentaJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewEditarVentaRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewEditarVentaRequestWithBody constructs an http.Request for the EditarVenta method, with any body, and a specified content type
+func NewEditarVentaRequestWithBody(server string, id openapi_types.UUID, params *EditarVentaParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/ventas/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Venta-Version", params.XVentaVersion, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Venta-Version", headerParam0)
+
 	}
 
 	return req, nil
@@ -398,38 +793,161 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
-	// ListarVentasWithResponse Lista ventas en un intervalo [desde, hasta), ordenadas por fecha ascendente
+	// ListarProductosVentaWithResponse Lista productos vendibles del catálogo de Productos
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /api/ventas (the `ListarVentas` operationId).
+	// Corresponds with GET /api/catalogo/productos (the `ListarProductosVenta` operationId).
+	ListarProductosVentaWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListarProductosVentaResponse, error)
+
+	// ListarVentasWithResponse performs a GET /api/ventas (the `ListarVentas` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
 	ListarVentasWithResponse(ctx context.Context, params *ListarVentasParams, reqEditors ...RequestEditorFn) (*ListarVentasResponse, error)
 
-	// ObtenerVentaWithResponse Obtiene una venta con su detalle
+	// CrearVentaWithBodyWithResponse performs a POST /api/ventas (the `CrearVenta` operationId) request,
+	// with any type of body and a specified content type.
 	//
 	// Returns a wrapper object for the known response body format(s).
+	CrearVentaWithBodyWithResponse(ctx context.Context, params *CrearVentaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CrearVentaResponse, error)
+
+	// CrearVentaWithResponse performs a POST /api/ventas (the `CrearVenta` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	CrearVentaWithResponse(ctx context.Context, params *CrearVentaParams, body CrearVentaJSONRequestBody, reqEditors ...RequestEditorFn) (*CrearVentaResponse, error)
+
+	// PrecioProductoWithResponse performs a GET /api/ventas/productos/{id} (the `PrecioProducto` operationId) request.
 	//
-	// Corresponds with GET /api/ventas/{id} (the `ObtenerVenta` operationId).
-	ObtenerVentaWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*ObtenerVentaResponse, error)
+	// Returns a wrapper object for the known response body format(s).
+	PrecioProductoWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*PrecioProductoResponse, error)
+
+	// BorrarVentaWithResponse performs a DELETE /api/ventas/{id} (the `BorrarVenta` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	BorrarVentaWithResponse(ctx context.Context, id openapi_types.UUID, params *BorrarVentaParams, reqEditors ...RequestEditorFn) (*BorrarVentaResponse, error)
+
+	// ConsultarVentaWithResponse performs a GET /api/ventas/{id} (the `ConsultarVenta` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ConsultarVentaWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*ConsultarVentaResponse, error)
+
+	// EditarVentaWithBodyWithResponse performs a PUT /api/ventas/{id} (the `EditarVenta` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	EditarVentaWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *EditarVentaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EditarVentaResponse, error)
+
+	// EditarVentaWithResponse performs a PUT /api/ventas/{id} (the `EditarVenta` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	EditarVentaWithResponse(ctx context.Context, id openapi_types.UUID, params *EditarVentaParams, body EditarVentaJSONRequestBody, reqEditors ...RequestEditorFn) (*EditarVentaResponse, error)
+}
+
+type ListarProductosVentaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *[]ProductoCatalogo
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ErrorModel
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ErrorModel
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ErrorModel
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *ErrorModel
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListarProductosVentaResponse) GetJSON200() *[]ProductoCatalogo {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListarProductosVentaResponse) GetApplicationproblemJSON401() *ErrorModel {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListarProductosVentaResponse) GetApplicationproblemJSON403() *ErrorModel {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r ListarProductosVentaResponse) GetApplicationproblemJSON500() *ErrorModel {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r ListarProductosVentaResponse) GetApplicationproblemJSON503() *ErrorModel {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListarProductosVentaResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListarProductosVentaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListarProductosVentaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListarProductosVentaResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type ListarVentasResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *PaginaVentas
-	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
-	ApplicationproblemJSONDefault *Problema
+	JSON200 *[]Venta
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ErrorModel
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ErrorModel
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *ErrorModel
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ErrorModel
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListarVentasResponse) GetJSON200() *PaginaVentas {
+func (r ListarVentasResponse) GetJSON200() *[]Venta {
 	return r.JSON200
 }
 
-// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
-func (r ListarVentasResponse) GetApplicationproblemJSONDefault() *Problema {
-	return r.ApplicationproblemJSONDefault
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListarVentasResponse) GetApplicationproblemJSON401() *ErrorModel {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListarVentasResponse) GetApplicationproblemJSON403() *ErrorModel {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r ListarVentasResponse) GetApplicationproblemJSON422() *ErrorModel {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r ListarVentasResponse) GetApplicationproblemJSON500() *ErrorModel {
+	return r.ApplicationproblemJSON500
 }
 
 // GetBody returns the raw response body bytes
@@ -461,32 +979,74 @@ func (r ListarVentasResponse) ContentType() string {
 	return ""
 }
 
-type ObtenerVentaResponse struct {
+type CrearVentaResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *Venta
-	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
-	ApplicationproblemJSONDefault *Problema
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *Venta
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ErrorModel
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ErrorModel
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *ErrorModel
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *ErrorModel
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *ErrorModel
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ErrorModel
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *ErrorModel
 }
 
-// GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ObtenerVentaResponse) GetJSON200() *Venta {
-	return r.JSON200
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CrearVentaResponse) GetJSON201() *Venta {
+	return r.JSON201
 }
 
-// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
-func (r ObtenerVentaResponse) GetApplicationproblemJSONDefault() *Problema {
-	return r.ApplicationproblemJSONDefault
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CrearVentaResponse) GetApplicationproblemJSON401() *ErrorModel {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CrearVentaResponse) GetApplicationproblemJSON403() *ErrorModel {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r CrearVentaResponse) GetApplicationproblemJSON404() *ErrorModel {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CrearVentaResponse) GetApplicationproblemJSON409() *ErrorModel {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r CrearVentaResponse) GetApplicationproblemJSON422() *ErrorModel {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r CrearVentaResponse) GetApplicationproblemJSON500() *ErrorModel {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r CrearVentaResponse) GetApplicationproblemJSON503() *ErrorModel {
+	return r.ApplicationproblemJSON503
 }
 
 // GetBody returns the raw response body bytes
-func (r ObtenerVentaResponse) GetBody() []byte {
+func (r CrearVentaResponse) GetBody() []byte {
 	return r.Body
 }
 
 // Status returns HTTPResponse.Status
-func (r ObtenerVentaResponse) Status() string {
+func (r CrearVentaResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -494,7 +1054,7 @@ func (r ObtenerVentaResponse) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r ObtenerVentaResponse) StatusCode() int {
+func (r CrearVentaResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -502,18 +1062,368 @@ func (r ObtenerVentaResponse) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ObtenerVentaResponse) ContentType() string {
+func (r CrearVentaResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
 	return ""
 }
 
-// ListarVentasWithResponse Lista ventas en un intervalo [desde, hasta), ordenadas por fecha ascendente
+type PrecioProductoResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Precio
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ErrorModel
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ErrorModel
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *ErrorModel
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *ErrorModel
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *ErrorModel
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ErrorModel
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *ErrorModel
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PrecioProductoResponse) GetJSON200() *Precio {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PrecioProductoResponse) GetApplicationproblemJSON401() *ErrorModel {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PrecioProductoResponse) GetApplicationproblemJSON403() *ErrorModel {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r PrecioProductoResponse) GetApplicationproblemJSON404() *ErrorModel {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r PrecioProductoResponse) GetApplicationproblemJSON409() *ErrorModel {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r PrecioProductoResponse) GetApplicationproblemJSON422() *ErrorModel {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r PrecioProductoResponse) GetApplicationproblemJSON500() *ErrorModel {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r PrecioProductoResponse) GetApplicationproblemJSON503() *ErrorModel {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r PrecioProductoResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PrecioProductoResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PrecioProductoResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PrecioProductoResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type BorrarVentaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ErrorModel
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ErrorModel
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *ErrorModel
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *ErrorModel
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *ErrorModel
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ErrorModel
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *ErrorModel
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r BorrarVentaResponse) GetApplicationproblemJSON401() *ErrorModel {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r BorrarVentaResponse) GetApplicationproblemJSON403() *ErrorModel {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r BorrarVentaResponse) GetApplicationproblemJSON404() *ErrorModel {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r BorrarVentaResponse) GetApplicationproblemJSON409() *ErrorModel {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r BorrarVentaResponse) GetApplicationproblemJSON422() *ErrorModel {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r BorrarVentaResponse) GetApplicationproblemJSON500() *ErrorModel {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r BorrarVentaResponse) GetApplicationproblemJSON503() *ErrorModel {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r BorrarVentaResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r BorrarVentaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BorrarVentaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r BorrarVentaResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ConsultarVentaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Venta
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ErrorModel
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ErrorModel
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *ErrorModel
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *ErrorModel
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ErrorModel
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ConsultarVentaResponse) GetJSON200() *Venta {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ConsultarVentaResponse) GetApplicationproblemJSON401() *ErrorModel {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ConsultarVentaResponse) GetApplicationproblemJSON403() *ErrorModel {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ConsultarVentaResponse) GetApplicationproblemJSON404() *ErrorModel {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r ConsultarVentaResponse) GetApplicationproblemJSON422() *ErrorModel {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r ConsultarVentaResponse) GetApplicationproblemJSON500() *ErrorModel {
+	return r.ApplicationproblemJSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r ConsultarVentaResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ConsultarVentaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConsultarVentaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ConsultarVentaResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EditarVentaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Venta
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ErrorModel
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ErrorModel
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *ErrorModel
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *ErrorModel
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *ErrorModel
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ErrorModel
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *ErrorModel
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r EditarVentaResponse) GetJSON200() *Venta {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r EditarVentaResponse) GetApplicationproblemJSON401() *ErrorModel {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r EditarVentaResponse) GetApplicationproblemJSON403() *ErrorModel {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r EditarVentaResponse) GetApplicationproblemJSON404() *ErrorModel {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r EditarVentaResponse) GetApplicationproblemJSON409() *ErrorModel {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r EditarVentaResponse) GetApplicationproblemJSON422() *ErrorModel {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r EditarVentaResponse) GetApplicationproblemJSON500() *ErrorModel {
+	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r EditarVentaResponse) GetApplicationproblemJSON503() *ErrorModel {
+	return r.ApplicationproblemJSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r EditarVentaResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EditarVentaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EditarVentaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EditarVentaResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListarProductosVentaWithResponse Lista productos vendibles del catálogo de Productos
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /api/ventas (the `ListarVentas` operationId).
+// Corresponds with GET /api/catalogo/productos (the `ListarProductosVenta` operationId).
+func (c *ClientWithResponses) ListarProductosVentaWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListarProductosVentaResponse, error) {
+	rsp, err := c.ListarProductosVenta(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListarProductosVentaResponse(rsp)
+}
+
+// ListarVentasWithResponse performs a GET /api/ventas (the `ListarVentas` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ListarVentasWithResponse(ctx context.Context, params *ListarVentasParams, reqEditors ...RequestEditorFn) (*ListarVentasResponse, error) {
 	rsp, err := c.ListarVentas(ctx, params, reqEditors...)
 	if err != nil {
@@ -522,17 +1432,135 @@ func (c *ClientWithResponses) ListarVentasWithResponse(ctx context.Context, para
 	return ParseListarVentasResponse(rsp)
 }
 
-// ObtenerVentaWithResponse Obtiene una venta con su detalle
+// CrearVentaWithBodyWithResponse performs a POST /api/ventas (the `CrearVenta` operationId) request,
+// with any type of body and a specified content type.
 //
 // Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with GET /api/ventas/{id} (the `ObtenerVenta` operationId).
-func (c *ClientWithResponses) ObtenerVentaWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*ObtenerVentaResponse, error) {
-	rsp, err := c.ObtenerVenta(ctx, id, reqEditors...)
+func (c *ClientWithResponses) CrearVentaWithBodyWithResponse(ctx context.Context, params *CrearVentaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CrearVentaResponse, error) {
+	rsp, err := c.CrearVentaWithBody(ctx, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseObtenerVentaResponse(rsp)
+	return ParseCrearVentaResponse(rsp)
+}
+
+// CrearVentaWithResponse performs a POST /api/ventas (the `CrearVenta` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) CrearVentaWithResponse(ctx context.Context, params *CrearVentaParams, body CrearVentaJSONRequestBody, reqEditors ...RequestEditorFn) (*CrearVentaResponse, error) {
+	rsp, err := c.CrearVenta(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCrearVentaResponse(rsp)
+}
+
+// PrecioProductoWithResponse performs a GET /api/ventas/productos/{id} (the `PrecioProducto` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) PrecioProductoWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*PrecioProductoResponse, error) {
+	rsp, err := c.PrecioProducto(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePrecioProductoResponse(rsp)
+}
+
+// BorrarVentaWithResponse performs a DELETE /api/ventas/{id} (the `BorrarVenta` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) BorrarVentaWithResponse(ctx context.Context, id openapi_types.UUID, params *BorrarVentaParams, reqEditors ...RequestEditorFn) (*BorrarVentaResponse, error) {
+	rsp, err := c.BorrarVenta(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBorrarVentaResponse(rsp)
+}
+
+// ConsultarVentaWithResponse performs a GET /api/ventas/{id} (the `ConsultarVenta` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ConsultarVentaWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*ConsultarVentaResponse, error) {
+	rsp, err := c.ConsultarVenta(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConsultarVentaResponse(rsp)
+}
+
+// EditarVentaWithBodyWithResponse performs a PUT /api/ventas/{id} (the `EditarVenta` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) EditarVentaWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *EditarVentaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EditarVentaResponse, error) {
+	rsp, err := c.EditarVentaWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEditarVentaResponse(rsp)
+}
+
+// EditarVentaWithResponse performs a PUT /api/ventas/{id} (the `EditarVenta` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) EditarVentaWithResponse(ctx context.Context, id openapi_types.UUID, params *EditarVentaParams, body EditarVentaJSONRequestBody, reqEditors ...RequestEditorFn) (*EditarVentaResponse, error) {
+	rsp, err := c.EditarVenta(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEditarVentaResponse(rsp)
+}
+
+// ParseListarProductosVentaResponse parses an HTTP response from a ListarProductosVentaWithResponse call
+func ParseListarProductosVentaResponse(rsp *http.Response) (*ListarProductosVentaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListarProductosVentaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []ProductoCatalogo
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseListarVentasResponse parses an HTTP response from a ListarVentasWithResponse call
@@ -550,33 +1578,275 @@ func ParseListarVentasResponse(rsp *http.Response) (*ListarVentasResponse, error
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest PaginaVentas
+		var dest []Venta
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
-		var dest Problema
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
-		response.ApplicationproblemJSONDefault = &dest
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
 
 	}
 
 	return response, nil
 }
 
-// ParseObtenerVentaResponse parses an HTTP response from a ObtenerVentaWithResponse call
-func ParseObtenerVentaResponse(rsp *http.Response) (*ObtenerVentaResponse, error) {
+// ParseCrearVentaResponse parses an HTTP response from a CrearVentaWithResponse call
+func ParseCrearVentaResponse(rsp *http.Response) (*CrearVentaResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &ObtenerVentaResponse{
+	response := &CrearVentaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest Venta
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePrecioProductoResponse parses an HTTP response from a PrecioProductoWithResponse call
+func ParsePrecioProductoResponse(rsp *http.Response) (*PrecioProductoResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PrecioProductoResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Precio
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBorrarVentaResponse parses an HTTP response from a BorrarVentaWithResponse call
+func ParseBorrarVentaResponse(rsp *http.Response) (*BorrarVentaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BorrarVentaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseConsultarVentaResponse parses an HTTP response from a ConsultarVentaWithResponse call
+func ParseConsultarVentaResponse(rsp *http.Response) (*ConsultarVentaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConsultarVentaResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -589,12 +1859,115 @@ func ParseObtenerVentaResponse(rsp *http.Response) (*ObtenerVentaResponse, error
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
-		var dest Problema
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
-		response.ApplicationproblemJSONDefault = &dest
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEditarVentaResponse parses an HTTP response from a EditarVentaWithResponse call
+func ParseEditarVentaResponse(rsp *http.Response) (*EditarVentaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EditarVentaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Venta
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
 
 	}
 

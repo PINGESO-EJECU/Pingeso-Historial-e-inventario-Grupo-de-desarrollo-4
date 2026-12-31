@@ -200,7 +200,7 @@ func TestHistorialEInventario(t *testing.T) {
 	}
 
 	// 7. Inventario restante --------------------------------------------------------------
-	r.Seccion("7. Inventario restante (236 productos: dos páginas contra Stock)")
+	r.Seccion("7. Inventario restante (236 productos: tres páginas contra Stock)")
 	var inv inventario
 	e.Pedir("bodeguero", "GET", "/api/inventarios?tamano=3&orden=cantidad-desc", nil).JSON(&inv)
 	r.Linea("- total: %d productos, %d unidades, %d sin stock, %d bajo stock",
@@ -259,7 +259,7 @@ func TestHistorialEInventario(t *testing.T) {
 	e.Mock.FijarCantidad(pLeche.String(), 24)
 	e.Mock.QuitarProducto(pTe.String())
 	e.Mock.AgregarExistencia(stock.Existencia{
-		ProductoId: pYerba, Sku: "SKU-007", Nombre: "Yerba mate 1 kg", Cantidad: 15, StockMinimo: 3,
+		ProductoId: pYerba, Cantidad: 15,
 		ActualizadoEn: time.Date(2026, 11, 4, 12, 0, 0, 0, time.UTC),
 	})
 	var dif struct {

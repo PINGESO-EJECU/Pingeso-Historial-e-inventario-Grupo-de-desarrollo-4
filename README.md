@@ -3,8 +3,8 @@
 Paquete de trabajo **Historial e inventario** de la LPS: historial de ventas con filtros,
 resumen, inventario restante, cortes de inventario, reportes CSV y filtros guardados.
 
-Depende de **Stock (Grupo 8)** y **Registro de venta (Grupo 9)**, y valida la sesión con el
-JWKS de **identidad (Grupo 6)**. Mientras esos servicios no existan se usan contratos
+Depende de **Stock (Grupo 8)** y **Registro de venta (Grupo 9)**, usa **Productos (Grupo 3)**
+para completar `sku`/`nombre` del inventario y valida la sesión con el JWKS de **identidad (Grupo 6)**. Mientras esos servicios no existan se usan contratos
 temporales (`contracts/externos/`) y un mock local. Ver
 [docs/contratos-temporales.md](docs/contratos-temporales.md).
 

@@ -20,6 +20,7 @@ sqlc:
 externos:
 	$(OAPI) -generate types,client -package ventas -o internal/externos/ventas/cliente.gen.go $(CONTRATOS)/externos/ventas.yaml
 	$(OAPI) -generate types,client -package stock -o internal/externos/stock/cliente.gen.go $(CONTRATOS)/externos/stock.yaml
+	$(OAPI) -generate types,client -package productos -o internal/externos/productos/cliente.gen.go $(CONTRATOS)/externos/productos.yaml
 
 ## contrato: escribe contracts/openapi.yaml (3.1), openapi-3.0.yaml (para oapi-codegen) y docs/api.html
 contrato:

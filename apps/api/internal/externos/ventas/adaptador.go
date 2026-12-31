@@ -29,10 +29,14 @@ func NuevoAdaptador(baseURL string, hc *http.Client) (*Adaptador, error) {
 	return &Adaptador{c: c}, nil
 }
 
-func (a *Adaptador) ListarVentas(ctx context.Context, desde, hasta time.Time, pagina, tamano int) (service.PaginaExterna[service.Venta], error) {
-	p, t := int32(pagina), int32(tamano)
+// ListarVentas pagina con limite/desplazamiento. El servicio de Ventas no filtra por fecha,
+// así que el rango se aplica en service.traerVentas; los parámetros desde/hasta se conservan
+// en la interfaz para no acoplar la lógica de negocio al proveedor.
+func (a *Adaptador) ListarVentas(ctx context.Context, _, _ time.Time, pagina, tamano int) (service.PaginaExterna[service.Venta], error) {
+	limite := int32(tamano)
+	desplazamiento := int32(pagina-1) * limite
 	res, err := a.c.ListarVentasWithResponse(ctx, &ListarVentasParams{
-		Desde: desde.UTC(), Hasta: hasta.UTC(), Pagina: &p, Tamano: &t,
+		Limite: &limite, Desplazamiento: &desplazamiento,
 	})
 	if err != nil {
 		return service.PaginaExterna[service.Venta]{}, service.ErrExterno(nombreServicio, externos.EsTimeout(err), err)
@@ -41,11 +45,12 @@ func (a *Adaptador) ListarVentas(ctx context.Context, desde, hasta time.Time, pa
 		return service.PaginaExterna[service.Venta]{}, service.ErrExterno(nombreServicio, false,
 			fmt.Errorf("listar ventas: estado %d", res.StatusCode()))
 	}
-	items := make([]service.Venta, len(res.JSON200.Items))
-	for i, v := range res.JSON200.Items {
+	ventas := *res.JSON200
+	items := make([]service.Venta, len(ventas))
+	for i, v := range ventas {
 		items[i] = aVenta(v)
 	}
-	return service.PaginaExterna[service.Venta]{Items: items, Total: int(res.JSON200.Total)}, nil
+	return service.PaginaExterna[service.Venta]{Items: items, Total: len(items)}, nil
 }
 
 func (a *Adaptador) ObtenerVenta(ctx context.Context, id string) (service.Venta, error) {
@@ -53,7 +58,7 @@ func (a *Adaptador) ObtenerVenta(ctx context.Context, id string) (service.Venta,
 	if err != nil {
 		return service.Venta{}, service.ErrNoEncontrado("venta no encontrada")
 	}
-	res, err := a.c.ObtenerVentaWithResponse(ctx, uid)
+	res, err := a.c.ConsultarVentaWithResponse(ctx, uid)
 	if err != nil {
 		return service.Venta{}, service.ErrExterno(nombreServicio, externos.EsTimeout(err), err)
 	}
@@ -68,18 +73,28 @@ func (a *Adaptador) ObtenerVenta(ctx context.Context, id string) (service.Venta,
 }
 
 func aVenta(v Venta) service.Venta {
-	detalle := make([]service.LineaVenta, len(v.Detalle))
-	for i, l := range v.Detalle {
-		detalle[i] = service.LineaVenta{
-			ProductoID: l.ProductoId.String(), SKU: l.Sku, Nombre: l.Nombre,
-			Cantidad: l.Cantidad, PrecioUnitario: l.PrecioUnitario, Subtotal: l.Subtotal,
+	var detalle []service.LineaVenta
+	if v.Detalles != nil {
+		detalle = make([]service.LineaVenta, len(*v.Detalles))
+		for i, l := range *v.Detalles {
+			detalle[i] = service.LineaVenta{
+				ProductoID: l.ProductoId.String(), Nombre: l.Nombre,
+				Cantidad: int64(l.Cantidad), PrecioUnitario: l.PrecioUnitario, Subtotal: l.Subtotal,
+			}
 		}
+	}
+	estado := v.Estado
+	switch v.Estado {
+	case "confirmada":
+		estado = service.EstadoEmitida
+	case "rechazada":
+		estado = service.EstadoAnulada
 	}
 	return service.Venta{
 		ID:         v.Id.String(),
 		Fecha:      v.Fecha,
-		Estado:     string(v.Estado),
-		MedioPago:  string(v.MedioPago),
+		Estado:     estado,
+		MedioPago:  v.MedioPago,
 		Total:      v.Total,
 		VendedorID: v.VendedorId.String(),
 		Detalle:    detalle,
