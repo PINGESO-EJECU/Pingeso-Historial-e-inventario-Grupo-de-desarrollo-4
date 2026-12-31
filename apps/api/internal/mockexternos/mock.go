@@ -172,26 +172,16 @@ func (m *Mock) listarVentas(w http.ResponseWriter, r *http.Request) {
 	if !m.preparar(ServicioVentas, w, r) {
 		return
 	}
-	q := r.URL.Query()
-	desde, err1 := time.Parse(time.RFC3339, q.Get("desde"))
-	hasta, err2 := time.Parse(time.RFC3339, q.Get("hasta"))
-	pagina, tamano, err3 := paginacion(q.Get("pagina"), q.Get("tamano"))
-	if err1 != nil || err2 != nil || err3 != nil {
+	limite, desplazamiento, err := paginacionV1(
+		r.URL.Query().Get("limite"), r.URL.Query().Get("desplazamiento"))
+	if err != nil {
 		problema(w, http.StatusBadRequest, "parámetros inválidos")
 		return
 	}
 	m.mu.RLock()
-	var enRango []ventas.Venta
-	for _, v := range m.ventas {
-		if !v.Fecha.Before(desde) && v.Fecha.Before(hasta) {
-			enRango = append(enRango, v)
-		}
-	}
+	items := desdeDesplazamiento(m.ventas, desplazamiento, limite)
 	m.mu.RUnlock()
-	responderJSON(w, http.StatusOK, ventas.PaginaVentas{
-		Items: pagina0(enRango, pagina, tamano), Pagina: int32(pagina), Tamano: int32(tamano),
-		Total: int32(len(enRango)),
-	})
+	responderJSON(w, http.StatusOK, items)
 }
 
 func (m *Mock) obtenerVenta(w http.ResponseWriter, r *http.Request) {
@@ -272,31 +262,7 @@ func (m *Mock) registrar(servicio string, r *http.Request) {
 	m.llamadas[servicio]++
 }
 
-func paginacion(p, t string) (int, int, error) {
-	pagina, tamano := 1, 100
-	var err error
-	if p != "" {
-		if pagina, err = strconv.Atoi(p); err != nil || pagina < 1 {
-			return 0, 0, strconv.ErrRange
-		}
-	}
-	if t != "" {
-		if tamano, err = strconv.Atoi(t); err != nil || tamano < 1 || tamano > 200 {
-			return 0, 0, strconv.ErrRange
-		}
-	}
-	return pagina, tamano, nil
-}
-
-func pagina0[T any](items []T, pagina, tamano int) []T {
-	ini := (pagina - 1) * tamano
-	if ini >= len(items) {
-		return []T{}
-	}
-	return slices.Clone(items[ini:min(ini+tamano, len(items))])
-}
-
-// paginacionV1 valida limite (1..100) y desplazamiento (0..1000000) de Stock v1.
+// paginacionV1 valida limite (1..100) y desplazamiento (0..1000000) de Stock v1 y Ventas.
 func paginacionV1(limite, desplazamiento string) (int, int, error) {
 	l, d := 20, 0
 	var err error

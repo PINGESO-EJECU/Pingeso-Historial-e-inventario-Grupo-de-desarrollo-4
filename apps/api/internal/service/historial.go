@@ -7,7 +7,8 @@ import (
 )
 
 const (
-	tamanoPaginaExterna = 200
+	// tamanoPaginaVentas respeta el máximo de 100 que acepta GET /api/ventas.
+	tamanoPaginaVentas = 100
 	// maxVentasPorConsulta acota cuánto se trae del servicio de Ventas en una consulta.
 	// Si el rango tiene más, se pide acotar el filtro en vez de colgar la request.
 	maxVentasPorConsulta = 20000
@@ -105,15 +106,11 @@ func (s *Servicio) traerVentas(ctx context.Context, r Rango) ([]Venta, error) {
 	desde, hasta := r.Instantes()
 	vistas := make(map[string]struct{})
 	var ventas []Venta
-	maxPaginas := maxVentasPorConsulta/tamanoPaginaExterna + 1
+	maxPaginas := maxVentasPorConsulta/tamanoPaginaVentas + 1
 	for pagina := 1; pagina <= maxPaginas; pagina++ {
-		p, err := s.ventas.ListarVentas(ctx, desde, hasta, pagina, tamanoPaginaExterna)
+		p, err := s.ventas.ListarVentas(ctx, desde, hasta, pagina, tamanoPaginaVentas)
 		if err != nil {
 			return nil, err
-		}
-		if p.Total > maxVentasPorConsulta {
-			return nil, ErrValidacion("desde",
-				"el rango tiene más de 20000 ventas; acote las fechas del filtro")
 		}
 		for _, v := range p.Items {
 			if _, dup := vistas[v.ID]; dup || !r.Contiene(v.Fecha) {
@@ -121,8 +118,12 @@ func (s *Servicio) traerVentas(ctx context.Context, r Rango) ([]Venta, error) {
 			}
 			vistas[v.ID] = struct{}{}
 			ventas = append(ventas, v)
+			if len(ventas) > maxVentasPorConsulta {
+				return nil, ErrValidacion("desde",
+					"el rango tiene más de 20000 ventas; acote las fechas del filtro")
+			}
 		}
-		if len(p.Items) < tamanoPaginaExterna || pagina*tamanoPaginaExterna >= p.Total {
+		if len(p.Items) < tamanoPaginaVentas {
 			break
 		}
 	}

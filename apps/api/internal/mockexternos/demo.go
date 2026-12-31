@@ -51,7 +51,7 @@ func DatosDemo() Datos {
 			ProductoId: id, Cantidad: p.cantidad, ActualizadoEn: actualizado,
 		})
 	}
-	medios := []ventas.VentaMedioPago{ventas.Efectivo, ventas.Debito, ventas.Credito, ventas.Transferencia}
+	medios := []string{"efectivo", "debito", "credito", "transferencia"}
 	semilla := uint64(20261101)
 	sig := func(n uint64) uint64 { // generador congruencial: mismo resultado en cada ejecución
 		semilla = semilla*6364136223846793005 + 1442695040888963407
@@ -61,22 +61,26 @@ func DatosDemo() Datos {
 	for i := range 300 {
 		fecha := inicio.Add(time.Duration(i)*4*time.Hour + time.Duration(sig(180))*time.Minute)
 		v := ventas.Venta{
-			Id: IDDemo(0xB, i+1), Fecha: fecha, Estado: ventas.Emitida,
+			Id: IDDemo(0xB, i+1), Fecha: fecha, Estado: "confirmada",
 			MedioPago: medios[sig(uint64(len(medios)))], VendedorId: IDDemo(0xC, int(sig(3))+1),
+			Version: "1",
 		}
 		if i%13 == 7 {
-			v.Estado = ventas.Anulada
+			v.Estado = "rechazada"
 		}
+		var detalles []ventas.Detalle
 		for range sig(3) + 1 {
 			idx := int(sig(uint64(len(catalogoDemo))))
 			p := catalogoDemo[idx]
-			cant := int64(sig(4) + 1)
-			v.Detalle = append(v.Detalle, ventas.LineaVenta{
-				ProductoId: IDDemo(0xA, idx+1), Sku: fmt.Sprintf("SKU-%03d", idx+1), Nombre: p.nombre,
-				Cantidad: cant, PrecioUnitario: p.precio, Subtotal: cant * p.precio,
+			cant := int32(sig(4) + 1)
+			detalles = append(detalles, ventas.Detalle{
+				ProductoId: IDDemo(0xA, idx+1), Nombre: p.nombre,
+				Cantidad: cant, CostoUnitario: p.precio * 6 / 10,
+				PrecioUnitario: p.precio, Subtotal: int64(cant) * p.precio,
 			})
-			v.Total += cant * p.precio
+			v.Total += int64(cant) * p.precio
 		}
+		v.Detalles = &detalles
 		d.Ventas = append(d.Ventas, v)
 	}
 	return d

@@ -16,21 +16,17 @@ Cuando llegue el contrato real:
 
 ## Grupo 9 — Registro de venta (`contracts/externos/ventas.yaml`)
 
-| Necesitamos                                 | Detalle                                                                                                                                                                      |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/ventas?desde&hasta&pagina&tamano` | Intervalo semiabierto `[desde, hasta)` en RFC 3339, orden por fecha ascendente, `total` de ventas del intervalo, `tamano` hasta 200                                          |
-| `GET /api/ventas/{id}`                      | 404 si no existe                                                                                                                                                             |
-| Campos de venta                             | `id`, `fecha`, `estado` (`emitida`/`anulada`), `medio_pago`, `total` (pesos, `int64`), `vendedor_id`, `detalle[]`                                                            |
-| Campos de línea                             | `producto_id`, `sku`, `nombre`, `cantidad`, `precio_unitario`, `subtotal` (copiados al momento de la venta, para que el historial no cambie si después se edita el producto) |
-| Autenticación                               | Aceptar el JWT del usuario en `Authorization: Bearer` (lo reenviamos)                                                                                                        |
+**Contrato real integrado.** El cliente se genera desde el OpenAPI oficial de Ventas (Grupo 9):
 
-**Contrato real recibido (17-dic), pendiente de integrar en el Hito 3.** Diferencias con el
-temporal:
-
-- `GET /api/ventas` no filtra por fecha y pagina con `limite` (máximo 100) y `desplazamiento`;
-  responde un arreglo sin `total`.
-- Los estados son `confirmada` y `rechazada` (no hay `anulada`; las ventas se borran con `DELETE`).
-- Las líneas vienen en `detalles` y no traen `sku`.
+- `GET /api/ventas` pagina con `limite` (máximo 100) y `desplazamiento`; responde un arreglo de
+  ventas sin `total` ni filtro por fecha. Historial recorre las páginas y filtra el rango en su
+  propia lógica.
+- `GET /api/ventas/{id}` devuelve 404 si la venta no existe.
+- Estados reales: `confirmada` y `rechazada`. Historial los mapea a `emitida` y `anulada`
+  respectivamente (las ventas se borran con `DELETE`; no hay estado `anulada` en Ventas).
+- Las líneas vienen en `detalles` (sin `sku`): `producto_id`, `nombre`, `cantidad`,
+  `precio_unitario`, `costo_unitario`, `subtotal`. El `sku` queda vacío en los reportes de
+  Historial hasta que Ventas lo incluya o se complete desde Productos.
 - Exige `ventas:consultar` y valida su audiencia en el JWT que reenviamos.
 
 **Pregunta abierta:** la anulación es del Grupo 1. ¿El Grupo 1 actualiza el `estado` en Ventas
